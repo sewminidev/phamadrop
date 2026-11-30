@@ -1,0 +1,969 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pharmacist Command Center - PharmaDrop</title>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+            heading: ['"Plus Jakarta Sans"', '-apple-system', 'BlinkMacSystemFont', '"Helvetica Neue"', 'Helvetica', 'Arial', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace']
+          },
+          colors: {
+            brand: {
+              50: '#f0fdfa',
+              100: '#ccfbf1',
+              200: '#99f6e4',
+              300: '#5eead4',
+              400: '#2dd4bf',
+              500: '#14b8a6',
+              600: '#0d9488',
+              700: '#0f766e',
+              800: '#115e59',
+              900: '#134e4a',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- Custom CSS -->
+  <link rel="stylesheet" href="../assets/css/custom.css">
+
+  <!-- Immediate Session Guard (Pre-render) -->
+  <script>
+    (function () {
+      try {
+        var raw =
+          sessionStorage.getItem('pharma_active_session') ||
+          localStorage.getItem('pharma_active_session') ||
+          sessionStorage.getItem('pharma_session') ||
+          localStorage.getItem('pharma_session');
+        if (!raw) {
+          window.location.replace('../login.html');
+          return;
+        }
+        var parsed = JSON.parse(raw);
+        if (!parsed || !parsed.email || !parsed.token || (parsed.expiresAt && new Date(parsed.expiresAt).getTime() <= Date.now())) {
+          sessionStorage.removeItem('pharma_active_session');
+          localStorage.removeItem('pharma_active_session');
+          sessionStorage.removeItem('pharma_session');
+          localStorage.removeItem('pharma_session');
+          window.location.replace('../login.html');
+        }
+      } catch (e) {
+        window.location.replace('../login.html');
+      }
+    })();
+  </script>
+</head>
+<body class="bg-[#F8FAFC] text-slate-800 antialiased flex h-screen overflow-hidden">
+
+  <!-- ==================== FIXED LEFT SIDEBAR (260px) ==================== -->
+  <aside class="w-[260px] h-screen bg-white border-r border-slate-200 flex flex-col flex-shrink-0 z-30 select-none justify-between">
+    
+    <!-- Top Area: Brand & Navigation -->
+    <div class="flex-1 flex flex-col min-h-0">
+      
+      <!-- Brand Header -->
+      <div class="h-16 px-5 border-b border-slate-200/80 flex items-center justify-between flex-shrink-0">
+        <a href="dashboard.html" class="flex items-center gap-2.5 group">
+          <div class="w-9 h-9 rounded-xl bg-teal-600 flex items-center justify-center text-white shadow-sm shadow-teal-700/20 group-hover:scale-105 transition-transform">
+            <i data-lucide="cross" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-1.5">
+              <span class="font-extrabold text-base tracking-tight text-slate-900">PharmaDrop</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.2 rounded bg-teal-50 text-teal-700 border border-teal-200">PRO</span>
+            </div>
+            <span class="text-[11px] font-medium text-slate-400 block -mt-0.5">SLMC Certified Pharmacy</span>
+          </div>
+        </a>
+      </div>
+
+      <!-- Navigation Menu -->
+      <nav class="flex-1 px-3 py-4 space-y-4 overflow-y-auto">
+        
+        <!-- SECTION 1: CORE OPERATIONS -->
+        <div class="space-y-1">
+          <div class="px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">Core Operations</div>
+
+          <!-- Tab 1: Overview -->
+          <button type="button" data-tab-target="overview"
+            class="w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition-colors text-slate-600 hover:bg-slate-50 cursor-pointer text-left">
+            <div class="flex items-center gap-2.5">
+              <i data-lucide="layout-dashboard" class="w-4 h-4 text-slate-500"></i>
+              <span>Overview Center</span>
+            </div>
+            <span id="badge-nav-pending" class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-amber-100 text-amber-700 font-mono-num" style="display: none;">0</span>
+          </button>
+
+          <!-- Tab 2: Orders -->
+          <button type="button" data-tab-target="orders"
+            class="w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition-colors text-slate-600 hover:bg-slate-50 cursor-pointer text-left">
+            <div class="flex items-center gap-2.5">
+              <i data-lucide="clipboard-check" class="w-4 h-4 text-slate-500"></i>
+              <span>Order Verification</span>
+            </div>
+            <span id="badge-nav-orders" class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-amber-100 text-amber-700 font-mono-num" style="display: none;">0</span>
+          </button>
+        </div>
+
+        <!-- SECTION 2: MANAGEMENT & CRUD -->
+        <div class="space-y-1 pt-1 border-t border-slate-100">
+          <div class="px-3 pb-1 pt-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">Management &amp; CRUD</div>
+
+          <!-- Tab 3: Inventory -->
+          <button type="button" data-tab-target="inventory"
+            class="w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition-colors text-slate-600 hover:bg-slate-50 cursor-pointer text-left">
+            <div class="flex items-center gap-2.5">
+              <i data-lucide="pill" class="w-4 h-4 text-slate-500"></i>
+              <span>Medicine Inventory</span>
+            </div>
+            <span id="badge-nav-inventory" class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-rose-100 text-rose-700 font-mono-num" style="display: none;">0</span>
+          </button>
+
+          <!-- Tab 4: Delivery Riders (Dedicated CRUD) -->
+          <button type="button" data-tab-target="riders"
+            class="w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition-colors text-slate-600 hover:bg-slate-50 cursor-pointer text-left">
+            <div class="flex items-center gap-2.5">
+              <i data-lucide="bike" class="w-4 h-4 text-slate-500"></i>
+              <span>Delivery Riders</span>
+            </div>
+            <span id="badge-nav-riders" class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-indigo-100 text-indigo-700 font-mono-num">3</span>
+          </button>
+
+          <!-- Tab 5: Customer Reviews -->
+          <button type="button" data-tab-target="reviews"
+            class="w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition-colors text-slate-600 hover:bg-slate-50 cursor-pointer text-left">
+            <div class="flex items-center gap-2.5">
+              <i data-lucide="star" class="w-4 h-4 text-slate-500"></i>
+              <span>Customer Reviews</span>
+            </div>
+            <span id="badge-nav-reviews" class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-amber-50 text-amber-700 border border-amber-200 font-mono-num">3</span>
+          </button>
+        </div>
+
+      </nav>
+    </div>
+
+    <!-- SECTION 3: SYSTEM & ACCOUNT (Bottom of Sidebar) -->
+    <div class="p-3 border-t border-slate-200/80 bg-slate-50/50 flex-shrink-0">
+      
+      <!-- Active Admin Profile Card -->
+      <div class="p-2.5 rounded-xl bg-white border border-slate-200 shadow-2xs flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="relative flex-shrink-0">
+            <img src="https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=100&auto=format&fit=crop&q=80" 
+                 alt="Dr. Kasun Perera" 
+                 class="w-9 h-9 rounded-full object-cover border border-teal-200">
+            <span class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white"></span>
+          </div>
+          <div class="min-w-0">
+            <div id="sidebar-admin-username" class="text-xs font-bold text-slate-900 truncate">pharmacist@pharmadrop.lk</div>
+            <div class="flex items-center gap-1.5 mt-0.5">
+              <span id="sidebar-admin-role" class="text-[10px] text-slate-400 truncate">Pharmacist</span>
+              <span id="sidebar-session-badge" class="inline-flex items-center gap-1 px-1.5 py-0.2 rounded-full bg-emerald-50 border border-emerald-200 text-[9px] font-bold text-emerald-700 flex-shrink-0">
+                Session Active
+              </span>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Logout Button -->
+        <button type="button" id="btn-admin-logout"
+           title="Sign Out of Pharmacist Portal" 
+           class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors flex-shrink-0 cursor-pointer">
+          <i data-lucide="log-out" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+    </div>
+  </aside>
+
+  <!-- ==================== MAIN APP VIEWPORT ==================== -->
+  <div class="flex-1 flex flex-col h-screen overflow-hidden">
+    
+    <!-- Top Header Bar -->
+    <header class="h-16 bg-white border-b border-slate-200 px-6 flex items-center justify-between flex-shrink-0 z-20">
+      
+      <!-- Global Search Input -->
+      <div class="relative w-80">
+        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+        <input type="text" id="global-search-input" 
+          placeholder="Search orders, medicines, riders..." 
+          class="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:outline-none focus:border-teal-500 focus:bg-white transition-all text-slate-800 placeholder-slate-400">
+      </div>
+
+      <!-- Right Header Actions -->
+      <div class="flex items-center gap-4">
+        
+        <!-- Live Clock & Date -->
+        <div class="flex flex-col text-right">
+          <span id="live-clock" class="font-mono-num font-bold text-xs text-slate-800">--:--:--</span>
+          <span id="live-date" class="text-[10px] text-slate-400">Loading date...</span>
+        </div>
+
+        <div class="h-6 w-px bg-slate-200"></div>
+
+        <!-- Notification Bell -->
+        <div class="relative cursor-pointer text-slate-400 hover:text-slate-600 transition-colors p-1">
+          <i data-lucide="bell" class="w-5 h-5"></i>
+          <span class="absolute top-0.5 right-0.5 w-2 h-2 bg-teal-500 rounded-full ring-2 ring-white"></span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Scrollable Content Body -->
+    <main class="flex-1 overflow-y-auto p-6 space-y-6">
+
+      <!-- ==================== VIEW 1: OVERVIEW & COMMAND CENTER ==================== -->
+      <section id="view-overview" class="tab-view space-y-6">
+        
+        <!-- Welcome Banner -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2">
+          <div>
+            <h1 class="text-xl font-bold text-slate-900 tracking-tight">Pharmacist Command Center</h1>
+            <p class="text-xs text-slate-500 mt-0.5">Real-time local dispatch monitor, bill inspection &amp; automated COD workflow.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="window.pharmacistApp.switchTab('orders')"
+              class="px-3.5 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 active:bg-teal-800 text-white text-xs font-semibold shadow-xs flex items-center gap-2 cursor-pointer transition-colors">
+              <i data-lucide="clipboard-check" class="w-4 h-4"></i>
+              <span>Verify Pending Orders</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Top Bento KPI Grid (4 Cards) -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          
+          <!-- KPI 1: Pending Orders -->
+          <div class="surface-card surface-card-hover p-4 rounded-xl relative overflow-hidden">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-slate-500">Pending Review</span>
+              <div class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center border border-amber-200">
+                <i data-lucide="clock" class="w-4 h-4"></i>
+              </div>
+            </div>
+            <div class="mt-3 flex items-baseline gap-2">
+              <span id="kpi-pending-orders" class="font-mono-num font-extrabold text-2xl text-slate-900">0</span>
+              <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">
+                <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span> Requires Review
+              </span>
+            </div>
+            <p class="text-[11px] text-slate-400 mt-1">Orders waiting for pharmacist bill check</p>
+          </div>
+
+          <!-- KPI 2: Active Dispatches -->
+          <div class="surface-card surface-card-hover p-4 rounded-xl relative overflow-hidden">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-slate-500">Active Dispatches</span>
+              <div class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center border border-indigo-200">
+                <i data-lucide="bike" class="w-4 h-4"></i>
+              </div>
+            </div>
+            <div class="mt-3 flex items-baseline gap-2">
+              <span id="kpi-active-dispatches" class="font-mono-num font-extrabold text-2xl text-slate-900">0</span>
+              <span class="text-[11px] font-semibold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-full border border-indigo-200">
+                Out for Delivery
+              </span>
+            </div>
+            <p class="text-[11px] text-slate-400 mt-1">Assigned to registered delivery riders</p>
+          </div>
+
+          <!-- KPI 3: Low Stock & Expiry Alerts -->
+          <div class="surface-card surface-card-hover p-4 rounded-xl relative overflow-hidden">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-slate-500">Critical Alerts</span>
+              <div class="w-8 h-8 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center border border-rose-200">
+                <i data-lucide="alert-triangle" class="w-4 h-4"></i>
+              </div>
+            </div>
+            <div class="mt-3 flex items-baseline gap-2">
+              <span id="kpi-inventory-alerts" class="font-mono-num font-extrabold text-2xl text-rose-600">0</span>
+              <span class="text-[11px] font-semibold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-full border border-rose-200">
+                Stock &lt; 10 or &lt; 30d
+              </span>
+            </div>
+            <p class="text-[11px] text-slate-400 mt-1">Items requiring immediate reorder</p>
+          </div>
+
+          <!-- KPI 4: Total COD Revenue -->
+          <div class="surface-card surface-card-hover p-4 rounded-xl relative overflow-hidden">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-slate-500">Total COD Revenue</span>
+              <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center border border-emerald-200">
+                <i data-lucide="banknote" class="w-4 h-4"></i>
+              </div>
+            </div>
+            <div class="mt-3 flex items-baseline gap-2">
+              <span id="kpi-cod-revenue" class="font-mono-num font-extrabold text-xl text-slate-900">LKR 0.00</span>
+            </div>
+            <p class="text-[11px] text-emerald-600 font-medium mt-1">Paid in Cash upon delivery</p>
+          </div>
+
+        </div>
+
+        <!-- Quick-Action Split View -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          
+          <!-- Left: Recent Pending Orders Queue (7 cols) -->
+          <div class="lg:col-span-7 surface-card rounded-xl p-5 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div class="flex items-center gap-2">
+                <div class="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse"></div>
+                <h3 class="text-sm font-bold text-slate-900">Pending Orders Awaiting Pharmacist Bill Check</h3>
+              </div>
+              <button type="button" onclick="window.pharmacistApp.switchTab('orders')" 
+                class="text-xs font-semibold text-teal-600 hover:text-teal-700 flex items-center gap-1 cursor-pointer">
+                <span>View All</span>
+                <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+
+            <!-- List Container -->
+            <div id="overview-recent-orders-list" class="space-y-3">
+              <!-- Rendered via JS -->
+            </div>
+          </div>
+
+          <!-- Right: Critical Inventory Alerts (5 cols) -->
+          <div class="lg:col-span-5 surface-card rounded-xl p-5 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div class="flex items-center gap-2">
+                <i data-lucide="alert-circle" class="w-4 h-4 text-rose-500"></i>
+                <h3 class="text-sm font-bold text-slate-900">Critical Inventory Warnings</h3>
+              </div>
+              <button type="button" onclick="window.pharmacistApp.switchTab('inventory')" 
+                class="text-xs font-semibold text-teal-600 hover:text-teal-700 flex items-center gap-1 cursor-pointer">
+                <span>Full Inventory</span>
+                <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+
+            <!-- List Container -->
+            <div id="overview-inventory-alerts-list" class="space-y-3">
+              <!-- Rendered via JS -->
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 2: ORDER & BILL VERIFICATION QUEUE ==================== -->
+      <section id="view-orders" class="tab-view space-y-6 hidden">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-xl font-bold text-slate-900 tracking-tight">Order Verification &amp; Rider Dispatch</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Inspect itemized bills, verify patient addresses, and assign registered riders for COD delivery.</p>
+          </div>
+
+          <!-- Filter Pills -->
+          <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl text-xs font-medium">
+            <button type="button" data-order-filter="All" class="px-3 py-1.5 rounded-lg bg-teal-600 text-white shadow-xs cursor-pointer transition-all">All</button>
+            <button type="button" data-order-filter="Pending Review" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 cursor-pointer transition-all">Pending Review</button>
+            <button type="button" data-order-filter="Out for Delivery" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 cursor-pointer transition-all">Out for Delivery</button>
+            <button type="button" data-order-filter="Delivered" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 cursor-pointer transition-all">Delivered</button>
+            <button type="button" data-order-filter="Cancelled" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 cursor-pointer transition-all">Cancelled</button>
+          </div>
+        </div>
+
+        <!-- Orders Table -->
+        <div class="surface-card rounded-xl overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                  <th class="py-3 px-4">Order Code</th>
+                  <th class="py-3 px-4">Customer Details</th>
+                  <th class="py-3 px-4">Date &amp; Time</th>
+                  <th class="py-3 px-4">Items Summary</th>
+                  <th class="py-3 px-4">Total Bill (COD)</th>
+                  <th class="py-3 px-4">Status &amp; Rider</th>
+                  <th class="py-3 px-4 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="orders-list-table-body" class="divide-y divide-slate-100">
+                <!-- Populated via JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 3: MEDICINE INVENTORY (RE-ARCHITECTED FULL CRUD) ==================== -->
+      <section id="view-inventory" class="tab-view space-y-5 hidden">
+        
+        <!-- Header -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-xl font-bold text-slate-900 tracking-tight">Medicine Inventory &amp; Stock Control</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Maintain OTC catalog, real-time stock levels, rack locations, and automatic reorder alerts.</p>
+          </div>
+
+          <button type="button" id="btn-open-add-medicine"
+            class="px-4 py-2 bg-teal-600 hover:bg-teal-700 active:bg-teal-800 text-white rounded-lg text-xs font-bold shadow-xs flex items-center gap-2 cursor-pointer transition-colors self-start sm:self-auto">
+            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+            <span>+ Add New Medicine</span>
+          </button>
+        </div>
+
+        <!-- Top Inventory KPI Strip (4 Compact Cards) -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+          
+          <!-- 1. Total Medicines (SKUs) -->
+          <div class="p-3.5 bg-white rounded-xl border border-slate-200/90 shadow-2xs">
+            <div class="flex items-center justify-between text-xs text-slate-500">
+              <span class="font-medium">Total SKUs</span>
+              <i data-lucide="boxes" class="w-4 h-4 text-slate-400"></i>
+            </div>
+            <div class="mt-1.5 flex items-baseline gap-2">
+              <span id="inv-kpi-total-skus" class="font-mono-num font-extrabold text-xl text-slate-900">0</span>
+              <span class="text-[11px] text-teal-600 font-medium">5 Categories</span>
+            </div>
+          </div>
+
+          <!-- 2. Total Inventory Value -->
+          <div class="p-3.5 bg-white rounded-xl border border-slate-200/90 shadow-2xs">
+            <div class="flex items-center justify-between text-xs text-slate-500">
+              <span class="font-medium">Inventory Value</span>
+              <i data-lucide="banknote" class="w-4 h-4 text-emerald-600"></i>
+            </div>
+            <div class="mt-1.5 flex items-baseline gap-2">
+              <span id="inv-kpi-total-value" class="font-mono-num font-extrabold text-xl text-slate-900">LKR 0.00</span>
+            </div>
+          </div>
+
+          <!-- 3. Low Stock Alerts (<10) -->
+          <div id="card-filter-low-stock" 
+               class="p-3.5 bg-white rounded-xl border border-slate-200/90 shadow-2xs hover:border-rose-400 transition-colors cursor-pointer"
+               title="Click to filter low stock items">
+            <div class="flex items-center justify-between text-xs text-slate-500">
+              <span class="font-medium text-rose-600">Low Stock (&lt;10)</span>
+              <i data-lucide="alert-triangle" class="w-4 h-4 text-rose-500"></i>
+            </div>
+            <div class="mt-1.5 flex items-baseline gap-2">
+              <span id="inv-kpi-low-stock" class="font-mono-num font-extrabold text-xl text-rose-600">0</span>
+              <span class="text-[10px] text-rose-600 font-semibold bg-rose-50 px-1.5 py-0.5 rounded border border-rose-200">Reorder Required</span>
+            </div>
+          </div>
+
+          <!-- 4. Expiring Soon (<30 Days) -->
+          <div id="card-filter-expiring"
+               class="p-3.5 bg-white rounded-xl border border-slate-200/90 shadow-2xs hover:border-amber-400 transition-colors cursor-pointer"
+               title="Click to filter medicines expiring soon">
+            <div class="flex items-center justify-between text-xs text-slate-500">
+              <span class="font-medium text-amber-700">Expiring (&lt;30d)</span>
+              <i data-lucide="calendar-alert" class="w-4 h-4 text-amber-500"></i>
+            </div>
+            <div class="mt-1.5 flex items-baseline gap-2">
+              <span id="inv-kpi-expiring" class="font-mono-num font-extrabold text-xl text-amber-700">0</span>
+              <span class="text-[10px] text-amber-700 font-semibold bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200">Critical Batch</span>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Arranged Filter & Search Toolbar (Single Container) -->
+        <div class="surface-card rounded-xl p-3 flex flex-col md:flex-row md:items-center justify-between gap-3">
+          
+          <!-- Left: Category Filter Pills -->
+          <div id="inventory-category-pills" class="flex flex-wrap items-center gap-1.5 text-xs">
+            <button type="button" data-category-filter="All" class="px-2.5 py-1 rounded-lg bg-teal-600 text-white font-semibold cursor-pointer">
+              All (<span id="cat-count-all">12</span>)
+            </button>
+            <button type="button" data-category-filter="Pain Relief" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 font-medium cursor-pointer">
+              Pain Relief (<span id="cat-count-pain">3</span>)
+            </button>
+            <button type="button" data-category-filter="Cough & Cold" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 font-medium cursor-pointer">
+              Cough &amp; Cold (<span id="cat-count-cough">3</span>)
+            </button>
+            <button type="button" data-category-filter="Digestive Care" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 font-medium cursor-pointer">
+              Digestive (<span id="cat-count-digestive">2</span>)
+            </button>
+            <button type="button" data-category-filter="Vitamins & Supplements" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 font-medium cursor-pointer">
+              Vitamins (<span id="cat-count-vitamins">2</span>)
+            </button>
+            <button type="button" data-category-filter="First Aid" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 font-medium cursor-pointer">
+              First Aid (<span id="cat-count-firstaid">2</span>)
+            </button>
+          </div>
+
+          <!-- Right: Search & Stock Status Dropdown -->
+          <div class="flex items-center gap-2 self-stretch md:self-auto">
+            <div class="relative flex-1 md:w-56">
+              <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2"></i>
+              <input type="text" id="inventory-search-input" 
+                placeholder="Filter name, code, generic..." 
+                class="w-full pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:outline-none focus:border-teal-500 focus:bg-white text-slate-800 placeholder-slate-400">
+            </div>
+
+            <select id="inventory-stock-filter" class="px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-700 focus:outline-none focus:border-teal-500">
+              <option value="All">All Stock Levels</option>
+              <option value="In Stock">In Stock (&gt;=10)</option>
+              <option value="Low Stock">Low Stock (&lt;10)</option>
+              <option value="Expiring Soon">Expiring (&lt;30d)</option>
+            </select>
+          </div>
+
+        </div>
+
+        <!-- High-Density Inventory Data Table -->
+        <div class="surface-card rounded-xl overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                  <th class="py-3 px-4">Code &amp; Shelf</th>
+                  <th class="py-3 px-4">Medicine Details</th>
+                  <th class="py-3 px-4">Category</th>
+                  <th class="py-3 px-4">Stock Level &amp; Quick Stepper</th>
+                  <th class="py-3 px-4">Unit Price &amp; Value</th>
+                  <th class="py-3 px-4">Expiry Status</th>
+                  <th class="py-3 px-4 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="inventory-table-body" class="divide-y divide-slate-100">
+                <!-- Populated via JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- ==================== VIEW 4: DELIVERY RIDERS (DEDICATED FULL CRUD) ==================== -->
+      <section id="view-riders" class="tab-view space-y-5 hidden">
+        
+        <!-- Header -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-xl font-bold text-slate-900 tracking-tight">Delivery Rider Fleet Management</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Register courier riders, assign delivery zones, update real-time duty status, and monitor COD cash drops.</p>
+          </div>
+
+          <button type="button" id="btn-open-add-rider"
+            class="px-4 py-2 bg-teal-600 hover:bg-teal-700 active:bg-teal-800 text-white rounded-lg text-xs font-bold shadow-xs flex items-center gap-2 cursor-pointer transition-colors self-start sm:self-auto">
+            <i data-lucide="user-plus" class="w-4 h-4"></i>
+            <span>+ Add New Rider</span>
+          </button>
+        </div>
+
+        <!-- Top Rider KPI Row -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <div class="p-3.5 bg-white rounded-xl border border-slate-200/90 shadow-2xs">
+            <div class="flex items-center justify-between text-xs text-slate-500">
+              <span class="font-medium">Total Registered</span>
+              <i data-lucide="bike" class="w-4 h-4 text-slate-400"></i>
+            </div>
+            <div class="mt-1.5 flex items-baseline gap-2">
+              <span id="rider-kpi-total" class="font-mono-num font-extrabold text-xl text-slate-900">4</span>
+              <span class="text-[11px] text-teal-600 font-medium">Motorcycle Fleet</span>
+            </div>
+          </div>
+
+          <div class="p-3.5 bg-white rounded-xl border border-slate-200/90 shadow-2xs">
+            <div class="flex items-center justify-between text-xs text-slate-500">
+              <span class="font-medium">Available Now</span>
+              <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            </div>
+            <div class="mt-1.5 flex items-baseline gap-2">
+              <span id="rider-kpi-available" class="font-mono-num font-extrabold text-xl text-emerald-600">2</span>
+              <span class="text-[11px] text-emerald-700 font-medium bg-emerald-50 px-1.5 py-0.5 rounded">Ready to Dispatch</span>
+            </div>
+          </div>
+
+          <div class="p-3.5 bg-white rounded-xl border border-slate-200/90 shadow-2xs">
+            <div class="flex items-center justify-between text-xs text-slate-500">
+              <span class="font-medium">Currently Busy</span>
+              <i data-lucide="package" class="w-4 h-4 text-indigo-500"></i>
+            </div>
+            <div class="mt-1.5 flex items-baseline gap-2">
+              <span id="rider-kpi-busy" class="font-mono-num font-extrabold text-xl text-indigo-600">1</span>
+              <span class="text-[11px] text-indigo-700 font-medium bg-indigo-50 px-1.5 py-0.5 rounded">On Active Delivery</span>
+            </div>
+          </div>
+
+          <div class="p-3.5 bg-white rounded-xl border border-slate-200/90 shadow-2xs">
+            <div class="flex items-center justify-between text-xs text-slate-500">
+              <span class="font-medium">Total Delivered</span>
+              <i data-lucide="check-circle" class="w-4 h-4 text-teal-600"></i>
+            </div>
+            <div class="mt-1.5 flex items-baseline gap-2">
+              <span id="rider-kpi-delivered" class="font-mono-num font-extrabold text-xl text-slate-900">529</span>
+              <span class="text-[11px] text-teal-600 font-medium">Parcels</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Toolbar -->
+        <div class="surface-card rounded-xl p-3 flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div class="relative w-full sm:w-72">
+            <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2"></i>
+            <input type="text" id="rider-search-input" 
+              placeholder="Search rider name, phone, plate..." 
+              class="w-full pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:outline-none focus:border-teal-500 focus:bg-white text-slate-800 placeholder-slate-400">
+          </div>
+
+          <div class="flex items-center gap-1.5 text-xs w-full sm:w-auto">
+            <button type="button" data-rider-filter="All" class="px-2.5 py-1 rounded-lg bg-teal-600 text-white font-semibold cursor-pointer">All</button>
+            <button type="button" data-rider-filter="Available" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 font-medium cursor-pointer">Available</button>
+            <button type="button" data-rider-filter="Busy" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 font-medium cursor-pointer">Busy</button>
+            <button type="button" data-rider-filter="Off-Duty" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 font-medium cursor-pointer">Off-Duty</button>
+          </div>
+        </div>
+
+        <!-- Rider Fleet Table -->
+        <div class="surface-card rounded-xl overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                  <th class="py-3 px-4">Rider ID</th>
+                  <th class="py-3 px-4">Full Name &amp; Contact</th>
+                  <th class="py-3 px-4">Vehicle Plate No</th>
+                  <th class="py-3 px-4">Assigned Delivery Zone</th>
+                  <th class="py-3 px-4">Live Status Selector</th>
+                  <th class="py-3 px-4">Active &amp; Total</th>
+                  <th class="py-3 px-4">Rating</th>
+                  <th class="py-3 px-4 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="riders-table-body" class="divide-y divide-slate-100">
+                <!-- Populated via JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- ==================== VIEW 5: CUSTOMER REVIEWS ==================== -->
+      <section id="view-reviews" class="tab-view space-y-6 hidden">
+        <div>
+          <h2 class="text-xl font-bold text-slate-900 tracking-tight">Customer Verified Reviews &amp; Star Ratings</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Real patient feedback on pharmacy accuracy, packaging quality, and rider doorstep professionalism.</p>
+        </div>
+
+        <div class="space-y-3" id="customer-reviews-stream">
+          <!-- Populated via JS -->
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ==================== MODAL: ORDER INSPECTION & RIDER ASSIGNMENT ==================== -->
+  <div id="order-inspection-modal" class="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-2xl max-w-xl w-full border border-slate-200 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      
+      <!-- Modal Header -->
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+        <div>
+          <div class="flex items-center gap-2">
+            <h3 class="font-bold text-base text-slate-900">Verify Bill &amp; Dispatch Order</h3>
+            <span id="modal-order-id" class="font-mono-num font-semibold text-xs px-2 py-0.5 rounded bg-slate-200 text-slate-700">ORD-0000</span>
+          </div>
+          <p class="text-xs text-slate-400 mt-0.5">Pharmacist inspection and rider assignment</p>
+        </div>
+        <button type="button" id="close-order-modal" class="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Modal Body (Scrollable) -->
+      <div class="p-6 space-y-5 overflow-y-auto flex-1">
+        
+        <!-- Customer & Delivery Info Card -->
+        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2 text-xs">
+          <div class="flex items-center justify-between">
+            <span class="text-slate-400">Patient / Customer:</span>
+            <span id="modal-customer-name" class="font-semibold text-slate-900">-</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-slate-400">Contact Number:</span>
+            <span id="modal-customer-phone" class="font-mono-num font-medium text-slate-800">-</span>
+          </div>
+          <div class="flex items-start justify-between gap-4">
+            <span class="text-slate-400 flex-shrink-0">Dropoff Address:</span>
+            <span id="modal-customer-address" class="font-medium text-slate-800 text-right">-</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-slate-400">Order Placed:</span>
+            <span id="modal-order-date" class="font-mono-num text-slate-600">-</span>
+          </div>
+          <div class="flex items-start justify-between pt-1 border-t border-slate-200/60">
+            <span class="text-slate-400">Special Notes:</span>
+            <span id="modal-order-notes" class="text-slate-700 italic text-right max-w-[260px]">-</span>
+          </div>
+        </div>
+
+        <!-- Computerized Pharmacy Bill -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <h4 class="text-xs font-bold text-slate-900 uppercase tracking-wider">Itemized Medicines</h4>
+            <span class="text-[11px] text-teal-600 font-semibold">Verified OTC Formulation</span>
+          </div>
+          <div id="modal-order-items-list" class="divide-y divide-slate-100 bg-white border border-slate-200 rounded-xl px-4 py-1">
+            <!-- Items rendered via JS -->
+          </div>
+        </div>
+
+        <!-- Bill Financial Breakdown -->
+        <div class="p-4 rounded-xl bg-teal-50/50 border border-teal-100 space-y-2 text-xs">
+          <div class="flex items-center justify-between text-slate-600">
+            <span>Medicines Subtotal:</span>
+            <span id="modal-subtotal" class="font-mono-num font-semibold text-slate-800">LKR 0.00</span>
+          </div>
+          <div class="flex items-center justify-between text-slate-600">
+            <span>Delivery Flat Fee:</span>
+            <span id="modal-delivery-fee" class="font-mono-num font-semibold text-slate-800">LKR 250.00</span>
+          </div>
+          <div class="pt-2 border-t border-teal-200/60 flex items-center justify-between text-sm">
+            <span class="font-bold text-slate-900">Total COD Cash to Collect:</span>
+            <span id="modal-total-bill" class="font-mono-num font-extrabold text-teal-700 text-base">LKR 0.00</span>
+          </div>
+        </div>
+
+        <!-- Rider Assignment Selector -->
+        <div>
+          <label class="block text-xs font-bold text-slate-900 mb-1.5">
+            Assign Delivery Rider
+          </label>
+          <select id="assign-rider-select" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs font-medium focus:outline-none focus:border-teal-500">
+            <!-- Populated via JS from live PharmaDB.getRiders() -->
+          </select>
+          <p class="text-[11px] text-slate-400 mt-1">Assign an available rider. They will collect exact COD cash upon doorstep delivery.</p>
+        </div>
+
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="px-6 py-4 bg-slate-50 border-t border-slate-100 flex items-center justify-between gap-3">
+        <button type="button" id="btn-reject-order" 
+          class="px-4 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer">
+          Cancel / Reject Order
+        </button>
+        <button type="button" id="btn-approve-dispatch"
+          class="px-5 py-2.5 bg-teal-600 hover:bg-teal-700 active:bg-teal-800 text-white rounded-lg text-xs font-bold shadow-sm flex items-center gap-2 cursor-pointer transition-colors">
+          <i data-lucide="send" class="w-4 h-4"></i>
+          <span>Approve &amp; Dispatch</span>
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ADD / EDIT MEDICINE ==================== -->
+  <div id="medicine-modal" class="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-2xl max-w-lg w-full border border-slate-200 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+        <div>
+          <h3 id="med-modal-title" class="font-bold text-base text-slate-900">Add New Medicine</h3>
+          <p class="text-xs text-slate-400 mt-0.5">Maintain accurate OTC stock catalog &amp; shelf location</p>
+        </div>
+        <button type="button" id="close-medicine-modal" class="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="medicine-form" class="p-6 space-y-4 overflow-y-auto flex-1">
+        
+        <div class="grid grid-cols-3 gap-3">
+          <div class="col-span-1">
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Med Code *</label>
+            <input type="text" id="med-code" required placeholder="MED-113"
+              class="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs font-mono-num focus:outline-none focus:border-teal-500 bg-slate-50">
+          </div>
+          <div class="col-span-2">
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Brand Name *</label>
+            <input type="text" id="med-name" required placeholder="e.g. Panadol Advance 500mg"
+              class="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs focus:outline-none focus:border-teal-500">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Generic / Active Salt *</label>
+            <input type="text" id="med-generic" required placeholder="e.g. Paracetamol"
+              class="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs focus:outline-none focus:border-teal-500">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Category *</label>
+            <select id="med-category" required class="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs focus:outline-none focus:border-teal-500">
+              <option value="Pain Relief">Pain Relief</option>
+              <option value="Cough & Cold">Cough & Cold</option>
+              <option value="Digestive Care">Digestive Care</option>
+              <option value="Vitamins & Supplements">Vitamins & Supplements</option>
+              <option value="First Aid">First Aid</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Packaging Unit *</label>
+            <input type="text" id="med-unit" required placeholder="Pack of 20 Tablets"
+              class="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs focus:outline-none focus:border-teal-500">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Shelf / Rack Location *</label>
+            <input type="text" id="med-shelf" required placeholder="e.g. Rack A-02"
+              class="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs font-mono-num focus:outline-none focus:border-teal-500">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Price (LKR) *</label>
+            <input type="number" id="med-price" step="0.01" min="0" required placeholder="240"
+              class="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs font-mono-num focus:outline-none focus:border-teal-500">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Stock Qty *</label>
+            <input type="number" id="med-stock" min="0" required placeholder="100"
+              class="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs font-mono-num focus:outline-none focus:border-teal-500">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Expiry Date *</label>
+            <input type="date" id="med-expiry" required
+              class="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs font-mono-num focus:outline-none focus:border-teal-500">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Description / Indications</label>
+          <textarea id="med-description" rows="2" placeholder="Indications, dosage guidelines or warnings..."
+            class="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs focus:outline-none focus:border-teal-500"></textarea>
+        </div>
+
+        <div class="pt-3 border-t border-slate-100 flex items-center justify-end gap-3">
+          <button type="button" onclick="document.getElementById('medicine-modal').classList.add('hidden')"
+            class="px-4 py-2 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-lg cursor-pointer">
+            Cancel
+          </button>
+          <button type="submit"
+            class="px-5 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-lg text-xs font-bold cursor-pointer">
+            Save Medicine
+          </button>
+        </div>
+      </form>
+
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ADD / EDIT RIDER ==================== -->
+  <div id="rider-modal" class="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-2xl max-w-md w-full border border-slate-200 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+        <div>
+          <h3 id="rider-modal-title" class="font-bold text-base text-slate-900">Add New Delivery Rider</h3>
+          <p class="text-xs text-slate-400 mt-0.5">Register courier for motorcycle doorstep COD drops</p>
+        </div>
+        <button type="button" id="close-rider-modal" class="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="rider-form" class="p-6 space-y-4 overflow-y-auto flex-1">
+        
+        <div class="grid grid-cols-3 gap-3">
+          <div class="col-span-1">
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Rider Code *</label>
+            <input type="text" id="rider-code" required placeholder="R-105"
+              class="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs font-mono-num focus:outline-none focus:border-teal-500 bg-slate-50">
+          </div>
+          <div class="col-span-2">
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Full Name *</label>
+            <input type="text" id="rider-name" required placeholder="e.g. Nuwan Bandara"
+              class="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs focus:outline-none focus:border-teal-500">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Phone Number *</label>
+            <input type="text" id="rider-phone" required placeholder="077-1234567"
+              class="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs font-mono-num focus:outline-none focus:border-teal-500">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Vehicle Plate No *</label>
+            <input type="text" id="rider-vehicle" required placeholder="CP BIK-1234"
+              class="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs font-mono-num focus:outline-none focus:border-teal-500">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Primary Delivery Zone *</label>
+          <select id="rider-area" required class="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs focus:outline-none focus:border-teal-500">
+            <option value="Kandy Central">Kandy Central</option>
+            <option value="Peradeniya">Peradeniya</option>
+            <option value="Katugastota">Katugastota</option>
+            <option value="Galle Road / Kandy">Galle Road / Kandy</option>
+            <option value="Kundasale / Digana">Kundasale / Digana</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Initial Status *</label>
+          <select id="rider-status" required class="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs focus:outline-none focus:border-teal-500">
+            <option value="Available">Available</option>
+            <option value="Busy">Busy (On Delivery)</option>
+            <option value="Off-Duty">Off-Duty</option>
+          </select>
+        </div>
+
+        <div class="pt-3 border-t border-slate-100 flex items-center justify-end gap-3">
+          <button type="button" onclick="document.getElementById('rider-modal').classList.add('hidden')"
+            class="px-4 py-2 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-lg cursor-pointer">
+            Cancel
+          </button>
+          <button type="submit"
+            class="px-5 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-lg text-xs font-bold cursor-pointer">
+            Save Rider
+          </button>
+        </div>
+      </form>
+
+    </div>
+  </div>
+
+  <!-- Shared Scripts -->
+  <script src="../assets/js/db.js"></script>
+  <script>
+    if (window.PharmaDB) {
+      window.PharmaDB.requireAuth('../login.html');
+    }
+  </script>
+  <script src="../assets/js/toast.js"></script>
+  <script src="../assets/js/pharmacist.js"></script>
+
+  <script>
+    // Initialize Lucide icons on load
+    window.addEventListener('DOMContentLoaded', () => {
+      if (window.lucide) {
+        window.lucide.createIcons();
+      }
+    });
+  </script>
+</body>
+</html>
