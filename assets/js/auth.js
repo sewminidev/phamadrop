@@ -387,7 +387,8 @@
           if (result.success) {
             showAuthToast('Signed in');
             setTimeout(function () {
-              window.location.href = 'pharmacist/dashboard.html';
+              const inPharmacistDir = /\/pharmacist(\/|$)/i.test(window.location.pathname || '');
+              window.location.href = inPharmacistDir ? 'dashboard.html' : 'pharmacist/dashboard.html';
             }, 350);
           } else {
             setButtonLoading(loginBtn, false, 'Sign in');

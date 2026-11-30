@@ -20,7 +20,7 @@ document.addEventListener('DOMContentLoaded', function () {
   // ==========================================
   // 1. AUTH GUARD & ADMIN PROFILE SETUP
   // ==========================================
-  const activeSession = PharmaDB.requireAuth('../login.html');
+  const activeSession = PharmaDB.requireAuth('auth.html');
   if (!activeSession) {
     return;
   }
@@ -28,7 +28,7 @@ document.addEventListener('DOMContentLoaded', function () {
   const elAdminUsername = document.getElementById('sidebar-admin-username');
   const elAdminRole = document.getElementById('sidebar-admin-role');
   const elSessionBadge = document.getElementById('sidebar-session-badge');
-  if (elAdminUsername) elAdminUsername.textContent = activeSession.email || activeSession.username || 'pharmacist@pharmadrop.lk';
+  if (elAdminUsername) elAdminUsername.textContent = activeSession.email || activeSession.username || '-';
   if (elAdminRole) elAdminRole.textContent = 'Pharmacist';
   if (elSessionBadge) elSessionBadge.textContent = 'Session Active';
 
@@ -36,7 +36,7 @@ document.addEventListener('DOMContentLoaded', function () {
   if (btnAdminLogout) {
     btnAdminLogout.addEventListener('click', function () {
       if (confirm('Sign out of Pharmacist Command Center?')) {
-        PharmaDB.logoutPharmacist('../login.html');
+        PharmaDB.logoutPharmacist('auth.html');
       }
     });
   }
@@ -102,10 +102,11 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   }
 
-  // Calculate Days Remaining from today (Standardized 2026-11-06)
+  // Calculate Days Remaining from today
   function getDaysUntilExpiry(expiryDateStr) {
     if (!expiryDateStr) return 999;
-    const today = new Date('2026-11-06T00:00:00');
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
     const expiry = new Date(expiryDateStr);
     const diffTime = expiry - today;
     return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
@@ -573,7 +574,7 @@ document.addEventListener('DOMContentLoaded', function () {
             <div class="font-mono-num font-bold text-xs text-slate-900">${med.code || med.id}</div>
             <div class="text-[11px] font-mono-num text-slate-500 flex items-center gap-1 mt-0.5">
               <i data-lucide="map-pin" class="w-3 h-3 text-slate-400"></i>
-              <span>${med.shelfLocation || 'Rack A-01'}</span>
+              <span>${med.shelfLocation || '-'}</span>
             </div>
           </td>
 
@@ -1000,7 +1001,7 @@ document.addEventListener('DOMContentLoaded', function () {
     // Auto-generate next MED code
     const meds = PharmaDB.getMedicines();
     document.getElementById('med-code').value = 'MED-' + (100 + meds.length + 1);
-    document.getElementById('med-shelf').value = 'Rack A-01';
+    document.getElementById('med-shelf').value = '';
 
     medicineModal.classList.remove('hidden');
     refreshIcons();
@@ -1017,7 +1018,7 @@ document.addEventListener('DOMContentLoaded', function () {
     document.getElementById('med-generic').value = med.genericName || '';
     document.getElementById('med-category').value = med.category || 'Pain Relief';
     document.getElementById('med-unit').value = med.unit || '';
-    document.getElementById('med-shelf').value = med.shelfLocation || 'Rack A-01';
+    document.getElementById('med-shelf').value = med.shelfLocation || '';
     document.getElementById('med-price').value = med.unitPrice || 0;
     document.getElementById('med-stock').value = med.stockQuantity || 0;
     document.getElementById('med-expiry').value = med.expiryDate || '';

@@ -1,577 +1,1452 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="scroll-smooth">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>Sign in – PharmaDrop Pro</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PharmaDrop PRO — Neighborhood Pharmacy &amp; Verified COD Medicine Delivery</title>
+  <meta name="description" content="Your SLMC-licensed neighborhood pharmacy in Kandy with live OTC stock, verified itemized bills, and under-35-minute Cash-on-Delivery doorstep dispatch.">
 
-  <!-- Google Fonts: Bricolage Grotesque (700) & Instrument Sans -->
+  <!-- Immediate #login / #register / #recover Hash Redirect to Pharmacist Auth Portal -->
+  <script>
+    (function () {
+      function checkAuthHashRedirect() {
+        var h = (window.location.hash || '').toLowerCase();
+        if (h === '#login' || h === '#register' || h === '#recover') {
+          window.location.replace('pharmacist/auth.html' + window.location.hash);
+          return true;
+        }
+        return false;
+      }
+      if (checkAuthHashRedirect()) return;
+      window.addEventListener('hashchange', checkAuthHashRedirect);
+    })();
+  </script>
+
+  <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet">
 
-  <!-- Design Tokens & Auth Component Styles -->
-  <link rel="stylesheet" href="assets/css/auth.css">
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'sans-serif'],
+            heading: ['"Plus Jakarta Sans"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace']
+          },
+          colors: {
+            forest: {
+              950: '#04241E',
+              900: '#06372E',
+              800: '#0F3D34',
+              700: '#135246',
+              600: '#176959',
+              100: '#E3EFEA',
+              50: '#F2F7F5'
+            },
+            alabaster: '#FAFBF9',
+            brandAmber: {
+              400: '#FACC15',
+              300: '#FDE047',
+              500: '#EAB308'
+            }
+          },
+          boxShadow: {
+            'editorial': '0 1px 2px rgba(15, 23, 42, 0.04), 0 12px 32px -8px rgba(6, 55, 46, 0.07)',
+            'editorial-hover': '0 4px 12px rgba(15, 23, 42, 0.06), 0 20px 40px -12px rgba(6, 55, 46, 0.13)',
+            'amber-glow': '0 8px 24px -4px rgba(250, 204, 21, 0.42)'
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- Shared Custom Styles -->
+  <link rel="stylesheet" href="assets/css/custom.css">
+
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #FAFBF9;
+      color: #0F172A;
+      overflow-x: hidden;
+    }
+
+    h1, h2, h3, h4, .editorial-heading {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      letter-spacing: -0.028em;
+    }
+
+    .font-mono-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Subtle Clinical Grid & Warm Radial Glow on Deep Forest Surfaces */
+    .forest-editorial-surface {
+      background-color: #06372E;
+      background-image:
+        radial-gradient(circle at 82% 18%, rgba(250, 204, 21, 0.14) 0%, transparent 45%),
+        radial-gradient(circle at 14% 85%, rgba(20, 184, 166, 0.18) 0%, transparent 50%),
+        linear-gradient(155deg, #06372E 0%, #0F3D34 55%, #052922 100%);
+    }
+
+    .forest-grid-pattern {
+      background-image:
+        linear-gradient(to right, rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+      background-size: 32px 32px;
+    }
+
+    /* Floating Telemetry Badges */
+    @keyframes floatGentleA {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+    @keyframes floatGentleB {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(6px); }
+    }
+    .float-badge-a { animation: floatGentleA 5s ease-in-out infinite; }
+    .float-badge-b { animation: floatGentleB 5.6s ease-in-out infinite; }
+
+    /* Scroll Reveal Animations */
+    .reveal-up {
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 0.65s cubic-bezier(0.16, 1, 0.3, 1), transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .reveal-up.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Infinite Dual-Row Review Marquee */
+    @keyframes marqueeLeft {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+    @keyframes marqueeRight {
+      0% { transform: translateX(-50%); }
+      100% { transform: translateX(0); }
+    }
+    .marquee-row {
+      display: flex;
+      width: max-content;
+      gap: 1.25rem;
+    }
+    .marquee-left {
+      animation: marqueeLeft 46s linear infinite;
+    }
+    .marquee-right {
+      animation: marqueeRight 50s linear infinite;
+    }
+    .marquee-wrapper:hover .marquee-left,
+    .marquee-wrapper:hover .marquee-right {
+      animation-play-state: paused;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .marquee-left, .marquee-right, .float-badge-a, .float-badge-b {
+        animation: none !important;
+      }
+      .reveal-up {
+        opacity: 1 !important;
+        transform: none !important;
+      }
+    }
+  </style>
 </head>
-<body>
-  <div class="auth-shell">
+<body class="bg-alabaster text-slate-900 antialiased selection:bg-brandAmber-400 selection:text-forest-900">
 
-    <!-- ==================== LEFT PANEL: CLINICAL BRAND SHOWCASE ==================== -->
-    <aside class="brand-panel" aria-label="PharmaDrop Pro dispatch overview">
-      <!-- Top Bar -->
-      <div class="brand-topbar">
-        <a href="#login" class="brand-identity" data-nav-view="login">
-          <span class="brand-logo-mark" aria-hidden="true">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-              <rect x="9.5" y="3.5" width="5" height="17" rx="2" fill="#07352c"/>
-              <rect x="3.5" y="9.5" width="17" height="5" rx="2" fill="#07352c"/>
-            </svg>
-          </span>
-          <span class="brand-wordmark-wrap">
-            <span class="brand-wordmark">PharmaDrop</span>
-            <span class="brand-pro-badge">PRO</span>
-          </span>
+  <!-- ==================== STICKY GLASSMORPHIC TOP NAVBAR ==================== -->
+  <header id="site-navbar" class="sticky top-0 z-40 w-full backdrop-blur-xl bg-[#FAFBF9]/88 border-b border-slate-200/80 transition-all duration-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-[74px] flex items-center justify-between gap-4">
+
+      <!-- Left: PharmaDrop PRO Brand Mark -->
+      <a href="#home" class="flex items-center gap-3 group flex-shrink-0" aria-label="PharmaDrop PRO Home">
+        <div class="w-10 h-10 rounded-xl bg-forest-900 flex items-center justify-center shadow-sm ring-1 ring-forest-800 group-hover:scale-105 transition-transform">
+          <!-- Signature Amber + Medical Emblem -->
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <rect x="9.5" y="3.5" width="5" height="17" rx="2" fill="#FACC15"/>
+            <rect x="3.5" y="9.5" width="17" height="5" rx="2" fill="#FACC15"/>
+          </svg>
+        </div>
+        <div class="leading-none">
+          <div class="flex items-center gap-1.5">
+            <span class="font-extrabold text-[17px] tracking-tight text-forest-900">PharmaDrop</span>
+            <span class="px-1.5 py-0.5 rounded-md bg-forest-900 text-brandAmber-400 font-mono-num text-[10px] font-bold tracking-wider uppercase">PRO</span>
+          </div>
+          <span class="block text-[11px] font-medium text-slate-500 mt-1">City Care Pharmacy &bull; Kandy</span>
+        </div>
+      </a>
+
+      <!-- Center: Primary Navigation Links -->
+      <nav class="hidden lg:flex items-center gap-1 text-[13px] font-semibold text-slate-600" aria-label="Primary Navigation">
+        <a href="#home" class="px-3 py-2 rounded-lg hover:text-forest-900 hover:bg-forest-50/80 transition-colors">Home</a>
+        <a href="#categories" class="px-3 py-2 rounded-lg hover:text-forest-900 hover:bg-forest-50/80 transition-colors">Categories</a>
+        <a href="#how-it-works" class="px-3 py-2 rounded-lg hover:text-forest-900 hover:bg-forest-50/80 transition-colors">How It Works</a>
+        <a href="#store" class="px-3 py-2 rounded-lg hover:text-forest-900 hover:bg-forest-50/80 transition-colors flex items-center gap-1.5">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+          <span>Live OTC Store</span>
+        </a>
+        <a href="#reviews" class="px-3 py-2 rounded-lg hover:text-forest-900 hover:bg-forest-50/80 transition-colors">Reviews</a>
+        <a href="#location" class="px-3 py-2 rounded-lg hover:text-forest-900 hover:bg-forest-50/80 transition-colors">Location</a>
+      </nav>
+
+      <!-- Right: Action Group -->
+      <div class="flex items-center gap-2.5">
+        <!-- Subtle Hotline Pill -->
+        <a href="tel:0812233445"
+           class="hidden xl:inline-flex items-center gap-2 px-3 py-2 rounded-full bg-white border border-slate-200/90 text-xs font-semibold text-slate-700 hover:border-forest-700 hover:text-forest-900 transition-colors shadow-2xs">
+          <i data-lucide="phone-call" class="w-3.5 h-3.5 text-forest-800"></i>
+          <span class="font-mono-num">081-223 3445</span>
+        </a>
+
+        <!-- Secondary Outline Button: Cart (0) -->
+        <button type="button" id="btn-open-cart"
+          class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:border-forest-800 text-xs font-bold text-slate-800 hover:bg-forest-50/60 transition-all cursor-pointer shadow-2xs">
+          <i data-lucide="shopping-bag" class="w-4 h-4 text-forest-900"></i>
+          <span>Cart (<span id="nav-cart-count" class="font-mono-num">0</span>)</span>
+        </button>
+
+        <!-- Primary Highlighted CTA Button: Pharmacist Login -> -->
+        <a href="pharmacist/auth.html" data-pharmacist-auth-link
+           class="hidden sm:inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-brandAmber-400 hover:bg-brandAmber-300 active:bg-brandAmber-500 text-slate-900 text-xs font-extrabold tracking-tight shadow-sm hover:shadow-amber-glow transition-all">
+          <i data-lucide="shield-check" class="w-4 h-4 text-forest-900"></i>
+          <span data-pharmacist-cta-label>Pharmacist Login &rarr;</span>
+        </a>
+
+        <!-- Mobile Menu Button -->
+        <button type="button" id="btn-mobile-menu" aria-label="Toggle Menu" aria-expanded="false"
+          class="lg:hidden p-2 rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 cursor-pointer">
+          <i data-lucide="menu" class="w-5 h-5"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Collapsible Mobile Menu Drawer -->
+    <div id="mobile-nav-panel" class="lg:hidden hidden border-t border-slate-200/80 bg-white px-4 pt-3 pb-5 space-y-3 shadow-lg">
+      <div class="grid grid-cols-2 gap-1.5 text-xs font-semibold text-slate-700">
+        <a href="#home" class="mobile-nav-link px-3 py-2.5 rounded-lg hover:bg-forest-50">Home</a>
+        <a href="#categories" class="mobile-nav-link px-3 py-2.5 rounded-lg hover:bg-forest-50">Categories</a>
+        <a href="#how-it-works" class="mobile-nav-link px-3 py-2.5 rounded-lg hover:bg-forest-50">How It Works</a>
+        <a href="#store" class="mobile-nav-link px-3 py-2.5 rounded-lg hover:bg-forest-50 text-forest-900 font-bold">Live OTC Store</a>
+        <a href="#reviews" class="mobile-nav-link px-3 py-2.5 rounded-lg hover:bg-forest-50">Reviews</a>
+        <a href="#location" class="mobile-nav-link px-3 py-2.5 rounded-lg hover:bg-forest-50">Location</a>
+      </div>
+      <div class="pt-2 border-t border-slate-100 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+        <a href="tel:0812233445" class="flex-1 inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-700">
+          <i data-lucide="phone-call" class="w-3.5 h-3.5 text-forest-800"></i>
+          <span class="font-mono-num">081-223 3445</span>
+        </a>
+        <a href="pharmacist/auth.html" data-pharmacist-auth-link
+           class="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-brandAmber-400 text-slate-900 text-xs font-extrabold">
+          <i data-lucide="shield-check" class="w-4 h-4 text-forest-900"></i>
+          <span data-pharmacist-cta-label>Pharmacist Login &rarr;</span>
         </a>
       </div>
+    </div>
+  </header>
 
-      <!-- Dynamic Copy Per View -->
-      <div class="brand-copy">
-        <h2 id="brand-headline" class="brand-headline">Welcome back to the dispatch desk.</h2>
-        <p id="brand-subcopy" class="brand-subcopy">
-          Verify doorstep bills, watch live OTC stock and send certified COD couriers from one local-first portal.
-        </p>
-      </div>
+  <main>
+    <!-- ==================== SECTION A: EDITORIAL SPLIT HERO SECTION ==================== -->
+    <section id="home" class="relative pt-10 pb-16 lg:pt-16 lg:pb-24 overflow-hidden">
+      <!-- Subtle Warm Background Aura -->
+      <div class="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-[980px] h-[420px] rounded-full bg-gradient-to-tr from-forest-100/70 via-amber-100/40 to-transparent blur-3xl -z-10"></div>
 
-      <!-- Hand-Built Inline SVG Scene + Floating Glassmorphism Chips -->
-      <div class="scene-stage" aria-hidden="true">
-        <!-- Chip 1: COD Verified -->
-        <div class="glass-chip chip-cod">
-          <span class="glass-chip-icon">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-              <path d="m9 12 2 2 4-4"/>
-            </svg>
-          </span>
-          <div>
-            <div class="glass-chip-title">COD verified</div>
-            <div class="glass-chip-sub">Exact cash reconciliation</div>
-          </div>
-        </div>
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-10 items-center">
 
-        <!-- Speech Bubble from Pharmacist -->
-        <div class="speech-chip">
-          <div class="speech-chip-title">Order #2841 verified</div>
-          <div class="speech-chip-sub">Rider is on the way</div>
-        </div>
-
-        <!-- Inline SVG Dispatch Illustration -->
-        <svg class="scene-svg" viewBox="0 0 540 270" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <ellipse cx="270" cy="236" rx="248" ry="18" fill="#04221c" opacity="0.65"/>
-
-          <rect x="20" y="212" width="500" height="24" rx="12" fill="#052620" stroke="rgba(255,255,255,0.12)" stroke-width="1"/>
-          <line x1="42" y1="224" x2="498" y2="224" stroke="rgba(255,255,255,0.22)" stroke-width="2" stroke-dasharray="10 12" stroke-linecap="round"/>
-
-          <path d="M 164 202 C 232 162, 326 164, 412 186" stroke="#ffc83d" stroke-width="2.5" stroke-dasharray="5 6" stroke-linecap="round" opacity="0.88"/>
-
-          <circle cx="38" cy="198" r="18" fill="#0c5446"/>
-          <circle cx="52" cy="204" r="13" fill="#0f6454"/>
-          <circle cx="384" cy="200" r="15" fill="#0c5446"/>
-          <circle cx="500" cy="198" r="17" fill="#0c5446"/>
-
-          <!-- Pharmacy Storefront (Left) -->
-          <g transform="translate(36, 54)">
-            <rect x="8" y="26" width="142" height="132" rx="12" fill="#0d5b4b" stroke="rgba(255,255,255,0.16)" stroke-width="1.2"/>
-            <rect x="4" y="16" width="150" height="22" rx="8" fill="#0a463a" stroke="rgba(255,255,255,0.16)" stroke-width="1"/>
-            <circle cx="79" cy="14" r="14" fill="#ffc83d"/>
-            <rect x="76.5" y="6.5" width="5" height="15" rx="1.5" fill="#07352c"/>
-            <rect x="71.5" y="11.5" width="15" height="5" rx="1.5" fill="#07352c"/>
-
-            <rect x="20" y="68" width="118" height="70" rx="8" fill="#062d25" stroke="rgba(255,255,255,0.14)" stroke-width="1"/>
-            <line x1="26" y1="88" x2="132" y2="88" stroke="rgba(255,255,255,0.22)" stroke-width="2"/>
-            <rect x="31" y="75" width="8" height="12" rx="2" fill="#ffc83d"/>
-            <rect x="42" y="77" width="7" height="10" rx="2" fill="#6ee7b7"/>
-            <rect x="52" y="74" width="9" height="13" rx="2" fill="#ffffff" opacity="0.85"/>
-            <rect x="108" y="75" width="8" height="12" rx="2" fill="#34d399"/>
-            <rect x="119" y="77" width="8" height="10" rx="2" fill="#ffc83d"/>
-            <line x1="26" y1="108" x2="132" y2="108" stroke="rgba(255,255,255,0.22)" stroke-width="2"/>
-            <rect x="33" y="96" width="8" height="11" rx="2" fill="#34d399"/>
-            <rect x="44" y="95" width="7" height="12" rx="2" fill="#ffffff" opacity="0.8"/>
-            <rect x="112" y="95" width="10" height="12" rx="2" fill="#ffc83d"/>
-
-            <circle cx="80" cy="96" r="10" fill="#f3c6a5"/>
-            <path d="M 70 94 C 70 86, 90 86, 90 94" fill="#0b2b25"/>
-            <path d="M 62 128 C 62 112, 98 112, 98 128 Z" fill="#ffffff"/>
-            <path d="M 75 112 L 80 124 L 85 112" fill="#0d5b4b"/>
-            <rect x="20" y="124" width="118" height="14" rx="4" fill="#17806a"/>
-            <rect x="16" y="142" width="126" height="16" rx="4" fill="#083d32"/>
-
-            <g transform="translate(4, 38)">
-              <path d="M 0 0 H 150 L 156 18 H -6 Z" fill="#0f705c"/>
-              <rect x="0" y="0" width="25" height="18" fill="#0a5c4a"/>
-              <rect x="25" y="0" width="25" height="18" fill="#ffc83d"/>
-              <rect x="50" y="0" width="25" height="18" fill="#0a5c4a"/>
-              <rect x="75" y="0" width="25" height="18" fill="#ffc83d"/>
-              <rect x="100" y="0" width="25" height="18" fill="#0a5c4a"/>
-              <rect x="125" y="0" width="25" height="18" fill="#ffc83d"/>
-              <circle cx="12.5" cy="18" r="12.5" fill="#0a5c4a"/>
-              <circle cx="37.5" cy="18" r="12.5" fill="#ffc83d"/>
-              <circle cx="62.5" cy="18" r="12.5" fill="#0a5c4a"/>
-              <circle cx="87.5" cy="18" r="12.5" fill="#ffc83d"/>
-              <circle cx="112.5" cy="18" r="12.5" fill="#0a5c4a"/>
-              <circle cx="137.5" cy="18" r="12.5" fill="#ffc83d"/>
-            </g>
-          </g>
-
-          <!-- Small House with Map Pin (Right) -->
-          <g transform="translate(396, 114)">
-            <rect x="14" y="34" width="76" height="64" rx="6" fill="#0d5b4b" stroke="rgba(255,255,255,0.16)" stroke-width="1.2"/>
-            <path d="M 4 38 L 52 4 L 100 38 Z" fill="#17806a" stroke="rgba(255,255,255,0.22)" stroke-width="1.2" stroke-linejoin="round"/>
-            <rect x="26" y="64" width="18" height="34" rx="4" fill="#ffc83d"/>
-            <circle cx="40" cy="81" r="2" fill="#07352c"/>
-            <rect x="54" y="54" width="24" height="22" rx="4" fill="#ffe699"/>
-            <line x1="66" y1="54" x2="66" y2="76" stroke="#0d5b4b" stroke-width="1.5"/>
-            <line x1="54" y1="65" x2="78" y2="65" stroke="#0d5b4b" stroke-width="1.5"/>
-
-            <g transform="translate(52, -30)">
-              <path d="M 0 0 C -11 0 -19 8.5 -19 19 C -19 32 0 46 0 46 C 0 46 19 32 19 19 C 19 8.5 11 0 0 0 Z" fill="#ffc83d"/>
-              <circle cx="0" cy="18" r="7" fill="#07352c"/>
-            </g>
-          </g>
-
-          <!-- Animated Delivery Rider on Yellow Scooter -->
-          <g class="rider-courier-group">
-            <g transform="translate(232, 152)">
-              <circle cx="16" cy="54" r="12" fill="#04211b" stroke="#98b0a8" stroke-width="3"/>
-              <circle cx="16" cy="54" r="4" fill="#ffc83d"/>
-              <circle cx="72" cy="54" r="12" fill="#04211b" stroke="#98b0a8" stroke-width="3"/>
-              <circle cx="72" cy="54" r="4" fill="#ffc83d"/>
-
-              <rect x="-2" y="16" width="28" height="24" rx="5" fill="#ffffff" stroke="#07352c" stroke-width="1.5"/>
-              <rect x="10" y="21" width="4" height="14" rx="1" fill="#0a5c4a"/>
-              <rect x="5" y="26" width="14" height="4" rx="1" fill="#0a5c4a"/>
-
-              <path d="M 10 42 L 32 42 L 42 52 L 62 52 L 70 30 L 62 24 L 54 24 L 58 40 L 28 40 L 22 36 L 10 36 Z" fill="#ffc83d"/>
-              <path d="M 60 22 L 72 22" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
-              <path d="M 73 27 L 94 21 L 94 35 Z" fill="#ffc83d" opacity="0.24"/>
-
-              <path d="M 32 22 C 36 16, 48 16, 52 25 L 60 32 L 54 36 L 44 30 L 38 43 L 30 43 Z" fill="#17806a"/>
-              <circle cx="43" cy="10" r="10" fill="#ffffff"/>
-              <path d="M 46 6 L 54 8 L 52 14 L 44 13 Z" fill="#07352c"/>
-            </g>
-          </g>
-        </svg>
-
-        <!-- Chip 2: Flat Fee -->
-        <div class="glass-chip chip-fee">
-          <span class="glass-chip-icon">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/>
-              <path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/>
-              <path d="M12 17.5v-11"/>
-            </svg>
-          </span>
-          <div>
-            <div class="glass-chip-title">LKR 250</div>
-            <div class="glass-chip-sub">flat, paper-free billing</div>
-          </div>
-        </div>
-
-        <!-- Chip 3: Rider ETA -->
-        <div class="glass-chip chip-eta">
-          <span class="glass-chip-icon">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="10"/>
-              <polyline points="12 6 12 12 16 14"/>
-            </svg>
-          </span>
-          <div>
-            <div class="glass-chip-title">&lt; 35 min</div>
-            <div class="glass-chip-sub">Verified rider ETA</div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Footer Trust Row -->
-      <div class="brand-footer">
-        <div class="brand-trust-item">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-          </svg>
-          <span>Local-first security</span>
-        </div>
-        <div class="brand-trust-item">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="7.5" cy="15.5" r="5.5"/>
-            <path d="m21 2-9.6 9.6"/>
-            <path d="m15.5 7.5 3 3L22 7l-3-3"/>
-          </svg>
-          <span>Offline recovery</span>
-        </div>
-        <div class="brand-trust-item">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <rect width="18" height="11" x="3" y="11" rx="2" ry="2"/>
-            <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
-          </svg>
-          <span>Encrypted sessions</span>
-        </div>
-      </div>
-    </aside>
-
-    <!-- ==================== RIGHT PANEL: AUTHENTICATION FORMS ==================== -->
-    <main class="form-panel">
-      <div class="form-container">
-
-        <!-- Segmented Pill Control (Hidden on Recover) -->
-        <div id="segmented-control" class="segmented-control" data-active="login" role="tablist" aria-label="Authentication mode">
-          <span class="segmented-slider" aria-hidden="true"></span>
-          <button type="button" id="seg-btn-login" class="segmented-btn" role="tab" aria-selected="true" aria-controls="view-login">
-            Sign in
-          </button>
-          <button type="button" id="seg-btn-register" class="segmented-btn" role="tab" aria-selected="false" aria-controls="view-register">
-            Create account
-          </button>
-        </div>
-
-        <!-- ==================== VIEW 1: SIGN IN ==================== -->
-        <section id="view-login" class="auth-view is-active" role="tabpanel" aria-labelledby="seg-btn-login">
-          <div class="view-header">
-            <h1 class="view-title">Welcome back, pharmacist</h1>
-            <p class="view-subtitle">Sign in to verify bills, manage OTC stock and dispatch riders.</p>
-          </div>
-
-          <form id="form-login" class="auth-form" novalidate>
-            <div class="field-group">
-              <label for="login-email" class="field-label">Email address</label>
-              <div class="input-wrap">
-                <span class="input-icon-left" aria-hidden="true">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <rect width="20" height="16" x="2" y="4" rx="2"/>
-                    <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
-                  </svg>
-                </span>
-                <input type="email" id="login-email" class="text-input" autocomplete="email" placeholder="pharmacist@pharmadrop.lk" required>
-              </div>
-              <span class="field-error" role="alert"></span>
+          <!-- Left Column: Editorial Value Proposition -->
+          <div class="lg:col-span-6 space-y-7">
+            <!-- Top Eyebrow Pill -->
+            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-forest-50 border border-forest-900/15 text-forest-900 text-xs font-bold shadow-2xs">
+              <i data-lucide="shield-check" class="w-4 h-4 text-forest-800"></i>
+              <span>SLMC-Licensed Pharmacists &bull; Verified Local Dispatch</span>
             </div>
 
-            <div class="field-group">
-              <div class="field-label-row">
-                <label for="login-password" class="field-label">Password</label>
-                <a href="#recover" class="inline-text-link" data-nav-view="recover">Forgot password?</a>
-              </div>
-              <div class="input-wrap">
-                <span class="input-icon-left" aria-hidden="true">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <rect width="18" height="11" x="3" y="11" rx="2" ry="2"/>
-                    <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
-                  </svg>
-                </span>
-                <input type="password" id="login-password" class="text-input has-eye" autocomplete="current-password" placeholder="Enter your password" required>
-                <button type="button" class="eye-btn" data-toggle-password="login-password" aria-label="Show password" aria-pressed="false">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/>
-                    <circle cx="12" cy="12" r="3"/>
-                  </svg>
-                </button>
-              </div>
-              <span class="field-error" role="alert"></span>
+            <!-- Main Display Headline -->
+            <h1 class="text-4xl sm:text-5xl lg:text-[54px] font-extrabold text-slate-900 leading-[1.07] tracking-tight">
+              If it is needed for your home care,
+              <span class="text-forest-900 underline decoration-brandAmber-400 decoration-[5px] underline-offset-[6px]">we have it ready.</span>
+            </h1>
+
+            <!-- Editorial Subheadline -->
+            <p class="text-base sm:text-[17px] text-slate-600 leading-relaxed max-w-xl">
+              Your neighborhood pharmacy with verified over-the-counter medicines and daily healthcare essentials. Browse live stock, order online in seconds, and pay safely with Cash on Delivery.
+            </p>
+
+            <!-- Dual Action Buttons -->
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 pt-1">
+              <a href="#store"
+                 class="inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-2xl bg-brandAmber-400 hover:bg-brandAmber-300 active:bg-brandAmber-500 text-slate-900 text-sm font-extrabold shadow-sm hover:shadow-amber-glow transition-all">
+                <span>Browse &amp; Order Online &rarr;</span>
+              </a>
+
+              <a href="pharmacist/auth.html" data-pharmacist-auth-link
+                 class="inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-2xl bg-white/90 hover:bg-forest-900 hover:text-white border border-slate-200 hover:border-forest-900 text-slate-800 text-sm font-bold shadow-2xs transition-all">
+                <i data-lucide="lock-keyhole" class="w-4 h-4"></i>
+                <span>Pharmacist / Admin Portal &rarr;</span>
+              </a>
             </div>
 
-            <label class="checkbox-row">
-              <input type="checkbox" id="login-remember" checked>
-              <span>Keep me signed in on this device</span>
-            </label>
+            <!-- Hero Trust Stat Strip (Hairline Dividers) -->
+            <div class="pt-6 border-t border-slate-200/90 grid grid-cols-3 gap-4 sm:gap-6">
+              <div class="pr-3 border-r border-slate-200/80">
+                <div class="font-mono-num text-xl sm:text-2xl font-extrabold text-forest-900">100%</div>
+                <p class="text-xs text-slate-500 mt-1 leading-snug">Pharmacist-verified itemized bills</p>
+              </div>
+              <div class="px-1 sm:px-2 border-r border-slate-200/80">
+                <div class="font-mono-num text-xl sm:text-2xl font-extrabold text-forest-900">&lt; 35 Min</div>
+                <p class="text-xs text-slate-500 mt-1 leading-snug">Neighborhood doorstep delivery</p>
+              </div>
+              <div class="pl-1 sm:pl-2">
+                <div class="font-mono-num text-xl sm:text-2xl font-extrabold text-forest-900">LKR 250</div>
+                <p class="text-xs text-slate-500 mt-1 leading-snug">Flat delivery fee, Cash on Delivery</p>
+              </div>
+            </div>
+          </div>
 
-            <button type="submit" id="btn-login-submit" class="primary-btn">Sign in</button>
-          </form>
+          <!-- Right Column: Rich Layered Clinical Dispatch Visual Composition -->
+          <div class="lg:col-span-6 relative">
+            <!-- Floating Top-Left Glassmorphic Telemetry Badge -->
+            <div class="float-badge-a relative sm:absolute sm:-top-5 sm:-left-4 z-20 mb-3 sm:mb-0 inline-flex items-center gap-3 px-4 py-3 rounded-2xl bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-editorial">
+              <div class="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-700 flex-shrink-0">
+                <i data-lucide="clipboard-check" class="w-4 h-4"></i>
+              </div>
+              <div>
+                <div class="text-xs font-extrabold text-slate-900 flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                  <span>Order <span class="font-mono-num">#ORD-1001</span> Verified</span>
+                </div>
+                <div class="text-[11px] font-medium text-slate-500">Bill Checked by Dr. Kasun</div>
+              </div>
+            </div>
 
-          <p id="login-register-prompt" class="switch-prompt">
-            New to PharmaDrop?
-            <a href="#register" class="inline-text-link" data-nav-view="register">Create an account</a>
+            <!-- Main Deep Forest-Emerald Architectural Showcase Card -->
+            <div class="forest-editorial-surface rounded-[28px] p-6 sm:p-8 text-white shadow-2xl border border-forest-800 relative overflow-hidden">
+              <div class="forest-grid-pattern absolute inset-0 pointer-events-none"></div>
+
+              <!-- Card Top Status Header -->
+              <div class="relative z-10 flex items-center justify-between gap-4 pb-5 border-b border-white/10">
+                <div class="flex items-center gap-2.5">
+                  <span class="w-8 h-8 rounded-lg bg-brandAmber-400 text-forest-950 flex items-center justify-center font-extrabold">
+                    <i data-lucide="cross" class="w-4 h-4"></i>
+                  </span>
+                  <div>
+                    <div class="text-xs font-bold tracking-wide text-white">PHARMADROP DISPATCH DESK</div>
+                    <div class="text-[11px] text-emerald-200/80">SLMC Counter &bull; Kandy Hub</div>
+                  </div>
+                </div>
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] font-mono-num text-brandAmber-300 font-semibold">
+                  <span class="w-1.5 h-1.5 rounded-full bg-brandAmber-400"></span> Live COD Active
+                </span>
+              </div>
+
+              <!-- Clinical Illustration + Live Computerized Pharmacy Slip Stack -->
+              <div class="relative z-10 mt-6 space-y-5">
+                <!-- Custom Editorial Vector Pharmacy-to-Doorstep Scene -->
+                <div class="rounded-2xl bg-forest-950/55 border border-white/10 p-4">
+                  <svg viewBox="0 0 500 175" class="w-full h-auto" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Pharmacy to customer doorstep dispatch illustration">
+                    <!-- Road & Route -->
+                    <rect x="16" y="140" width="468" height="20" rx="10" fill="#041E19" stroke="rgba(255,255,255,0.1)"/>
+                    <line x1="36" y1="150" x2="464" y2="150" stroke="rgba(255,255,255,0.22)" stroke-width="2" stroke-dasharray="8 10" stroke-linecap="round"/>
+                    <path d="M 138 124 C 210 82, 295 82, 378 118" stroke="#FACC15" stroke-width="2.5" stroke-dasharray="5 5" stroke-linecap="round"/>
+
+                    <!-- Left: Neighborhood Pharmacy Counter -->
+                    <g transform="translate(26, 28)">
+                      <rect x="6" y="20" width="110" height="96" rx="10" fill="#0D5B4B" stroke="rgba(255,255,255,0.18)"/>
+                      <rect x="0" y="12" width="122" height="16" rx="6" fill="#094236"/>
+                      <circle cx="61" cy="12" r="11" fill="#FACC15"/>
+                      <rect x="59" y="6" width="4" height="12" rx="1" fill="#06372E"/>
+                      <rect x="55" y="10" width="12" height="4" rx="1" fill="#06372E"/>
+                      <rect x="18" y="42" width="86" height="48" rx="6" fill="#062D25" stroke="rgba(255,255,255,0.14)"/>
+                      <rect x="26" y="52" width="10" height="14" rx="2" fill="#FACC15"/>
+                      <rect x="40" y="54" width="9" height="12" rx="2" fill="#6EE7B7"/>
+                      <rect x="53" y="50" width="11" height="16" rx="2" fill="#FFFFFF" opacity="0.88"/>
+                      <rect x="84" y="52" width="10" height="14" rx="2" fill="#34D399"/>
+                      <line x1="22" y1="68" x2="100" y2="68" stroke="rgba(255,255,255,0.2)" stroke-width="2"/>
+                      <rect x="18" y="96" width="86" height="12" rx="4" fill="#17806A"/>
+                    </g>
+
+                    <!-- Center: Verified COD Scooter Rider -->
+                    <g transform="translate(212, 92)">
+                      <circle cx="14" cy="48" r="10" fill="#041E19" stroke="#99F6E4" stroke-width="2.5"/>
+                      <circle cx="14" cy="48" r="3.5" fill="#FACC15"/>
+                      <circle cx="62" cy="48" r="10" fill="#041E19" stroke="#99F6E4" stroke-width="2.5"/>
+                      <circle cx="62" cy="48" r="3.5" fill="#FACC15"/>
+                      <!-- Sealed Medicine Box -->
+                      <rect x="-2" y="14" width="24" height="20" rx="4" fill="#FFFFFF" stroke="#06372E" stroke-width="1.5"/>
+                      <rect x="8.5" y="18" width="3" height="12" rx="1" fill="#0D9488"/>
+                      <rect x="4" y="22.5" width="12" height="3" rx="1" fill="#0D9488"/>
+                      <!-- Scooter Body -->
+                      <path d="M 8 37 L 28 37 L 36 45 L 54 45 L 60 26 L 52 21 L 46 21 L 49 35 L 24 35 L 18 31 L 8 31 Z" fill="#FACC15"/>
+                      <circle cx="37" cy="9" r="8.5" fill="#FFFFFF"/>
+                      <path d="M 27 20 C 31 14, 42 14, 45 22 L 52 28 L 47 32 L 38 27 L 33 37 L 26 37 Z" fill="#34D399"/>
+                    </g>
+
+                    <!-- Right: Customer Home with Location Pin -->
+                    <g transform="translate(372, 56)">
+                      <rect x="12" y="30" width="68" height="58" rx="6" fill="#0D5B4B" stroke="rgba(255,255,255,0.18)"/>
+                      <path d="M 4 34 L 46 4 L 88 34 Z" fill="#17806A" stroke="rgba(255,255,255,0.22)" stroke-linejoin="round"/>
+                      <rect x="23" y="56" width="16" height="32" rx="3" fill="#FACC15"/>
+                      <rect x="48" y="48" width="20" height="18" rx="3" fill="#FEF08A"/>
+                      <g transform="translate(46, -24)">
+                        <path d="M 0 0 C -9 0 -15 6.8 -15 15 C -15 25 0 36 0 36 C 0 36 15 25 15 15 C 15 6.8 9 0 0 0 Z" fill="#FACC15"/>
+                        <circle cx="0" cy="14" r="5.5" fill="#06372E"/>
+                      </g>
+                    </g>
+                  </svg>
+                </div>
+
+                <!-- Itemized Bill Preview Strip Inside Hero Card -->
+                <div class="rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 p-4 space-y-3">
+                  <div class="flex items-center justify-between text-xs">
+                    <span class="font-semibold text-emerald-100 flex items-center gap-1.5">
+                      <i data-lucide="receipt" class="w-4 h-4 text-brandAmber-400"></i>
+                      Computerized Pharmacy Bill Preview
+                    </span>
+                    <span class="font-mono-num text-[11px] px-2 py-0.5 rounded bg-emerald-400/20 text-emerald-200 font-semibold">FEFO Batch Checked</span>
+                  </div>
+
+                  <div class="grid grid-cols-3 gap-2 pt-1 text-xs">
+                    <div class="p-2.5 rounded-xl bg-forest-950/50 border border-white/10">
+                      <div class="text-[10px] text-emerald-200/70">Live OTC SKUs</div>
+                      <div id="hero-live-sku-count" class="font-mono-num font-bold text-sm text-white mt-0.5">Live Sync</div>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-forest-950/50 border border-white/10">
+                      <div class="text-[10px] text-emerald-200/70">Dispatch Fee</div>
+                      <div class="font-mono-num font-bold text-sm text-brandAmber-400 mt-0.5">LKR 250.00</div>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-forest-950/50 border border-white/10">
+                      <div class="text-[10px] text-emerald-200/70">Payment Mode</div>
+                      <div class="font-mono-num font-bold text-sm text-emerald-300 mt-0.5">Exact COD</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Floating Bottom-Right Glassmorphic Telemetry Badge -->
+            <div class="float-badge-b relative sm:absolute sm:-bottom-5 sm:-right-3 z-20 mt-3 sm:mt-0 inline-flex items-center gap-3 px-4 py-3 rounded-2xl bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-editorial">
+              <div class="w-9 h-9 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-600 flex-shrink-0">
+                <i data-lucide="banknote" class="w-4 h-4"></i>
+              </div>
+              <div>
+                <div class="text-xs font-extrabold text-slate-900">COD Handover &bull; Exact Cash on Delivery</div>
+                <div class="text-[11px] font-semibold text-amber-600 font-mono-num">Rated 4.9 &#9733; &bull; Sealed Parcel</div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SECTION B: 8-CARD CATEGORY GRID ==================== -->
+    <section id="categories" class="py-16 lg:py-24 bg-white border-y border-slate-200/80">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+
+        <!-- Section Header -->
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 reveal-up">
+          <div>
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-forest-50 border border-forest-900/10 text-forest-900 text-xs font-bold uppercase tracking-wider">
+              <i data-lucide="layers" class="w-3.5 h-3.5"></i>
+              Healthcare Categories
+            </span>
+            <h2 class="text-3xl sm:text-4xl font-extrabold text-slate-900 mt-3">
+              Not a catalog. A promise of coverage.
+            </h2>
+          </div>
+          <p class="text-sm text-slate-500 max-w-md">
+            Select any department below to filter our live neighborhood pharmacy shelf right underneath.
           </p>
-        </section>
+        </div>
 
-        <!-- ==================== VIEW 2: CREATE ACCOUNT ==================== -->
-        <section id="view-register" class="auth-view" role="tabpanel" aria-labelledby="seg-btn-register">
-          <div class="view-header">
-            <h1 class="view-title">Create your pharmacist account</h1>
-            <p class="view-subtitle">Set up your dispatch credentials and offline recovery keys.</p>
+        <!-- 8 Interactive Category Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 reveal-up" id="category-cards-grid">
+
+          <!-- 1. Pain Relief -->
+          <button type="button" data-jump-category="Pain Relief"
+            class="group text-left p-5 rounded-2xl bg-alabaster hover:bg-white border border-slate-200/90 hover:border-forest-800 shadow-2xs hover:shadow-editorial transition-all cursor-pointer flex flex-col justify-between gap-5">
+            <div class="flex items-start justify-between">
+              <div class="w-11 h-11 rounded-xl bg-rose-50 border border-rose-200/80 text-rose-600 flex items-center justify-center group-hover:scale-105 transition-transform">
+                <i data-lucide="activity" class="w-5 h-5"></i>
+              </div>
+              <span class="inline-flex items-center gap-1 text-[11px] font-mono-num font-semibold text-slate-400 group-hover:text-forest-900 transition-colors">
+                <span data-cat-badge="Pain Relief">Filter</span>
+                <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>
+              </span>
+            </div>
+            <div>
+              <h3 class="text-base font-extrabold text-slate-900 group-hover:text-forest-900 transition-colors">Pain Relief</h3>
+              <p class="text-xs text-slate-500 mt-1">Tablets, balms &amp; fever care</p>
+            </div>
+          </button>
+
+          <!-- 2. Cough & Cold -->
+          <button type="button" data-jump-category="Cough & Cold"
+            class="group text-left p-5 rounded-2xl bg-alabaster hover:bg-white border border-slate-200/90 hover:border-forest-800 shadow-2xs hover:shadow-editorial transition-all cursor-pointer flex flex-col justify-between gap-5">
+            <div class="flex items-start justify-between">
+              <div class="w-11 h-11 rounded-xl bg-sky-50 border border-sky-200/80 text-sky-600 flex items-center justify-center group-hover:scale-105 transition-transform">
+                <i data-lucide="wind" class="w-5 h-5"></i>
+              </div>
+              <span class="inline-flex items-center gap-1 text-[11px] font-mono-num font-semibold text-slate-400 group-hover:text-forest-900 transition-colors">
+                <span data-cat-badge="Cough & Cold">Filter</span>
+                <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>
+              </span>
+            </div>
+            <div>
+              <h3 class="text-base font-extrabold text-slate-900 group-hover:text-forest-900 transition-colors">Cough &amp; Cold</h3>
+              <p class="text-xs text-slate-500 mt-1">Syrups, lozenges &amp; inhalers</p>
+            </div>
+          </button>
+
+          <!-- 3. Digestive Care -->
+          <button type="button" data-jump-category="Digestive Care"
+            class="group text-left p-5 rounded-2xl bg-alabaster hover:bg-white border border-slate-200/90 hover:border-forest-800 shadow-2xs hover:shadow-editorial transition-all cursor-pointer flex flex-col justify-between gap-5">
+            <div class="flex items-start justify-between">
+              <div class="w-11 h-11 rounded-xl bg-amber-50 border border-amber-200/80 text-amber-600 flex items-center justify-center group-hover:scale-105 transition-transform">
+                <i data-lucide="droplets" class="w-5 h-5"></i>
+              </div>
+              <span class="inline-flex items-center gap-1 text-[11px] font-mono-num font-semibold text-slate-400 group-hover:text-forest-900 transition-colors">
+                <span data-cat-badge="Digestive Care">Filter</span>
+                <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>
+              </span>
+            </div>
+            <div>
+              <h3 class="text-base font-extrabold text-slate-900 group-hover:text-forest-900 transition-colors">Digestive Care</h3>
+              <p class="text-xs text-slate-500 mt-1">Antacids, ORS &amp; gut relief</p>
+            </div>
+          </button>
+
+          <!-- 4. Vitamins & Supplements -->
+          <button type="button" data-jump-category="Vitamins & Supplements"
+            class="group text-left p-5 rounded-2xl bg-alabaster hover:bg-white border border-slate-200/90 hover:border-forest-800 shadow-2xs hover:shadow-editorial transition-all cursor-pointer flex flex-col justify-between gap-5">
+            <div class="flex items-start justify-between">
+              <div class="w-11 h-11 rounded-xl bg-emerald-50 border border-emerald-200/80 text-emerald-600 flex items-center justify-center group-hover:scale-105 transition-transform">
+                <i data-lucide="sparkles" class="w-5 h-5"></i>
+              </div>
+              <span class="inline-flex items-center gap-1 text-[11px] font-mono-num font-semibold text-slate-400 group-hover:text-forest-900 transition-colors">
+                <span data-cat-badge="Vitamins & Supplements">Filter</span>
+                <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>
+              </span>
+            </div>
+            <div>
+              <h3 class="text-base font-extrabold text-slate-900 group-hover:text-forest-900 transition-colors">Vitamins &amp; Supplements</h3>
+              <p class="text-xs text-slate-500 mt-1">Daily immunity &amp; minerals</p>
+            </div>
+          </button>
+
+          <!-- 5. First Aid -->
+          <button type="button" data-jump-category="First Aid"
+            class="group text-left p-5 rounded-2xl bg-alabaster hover:bg-white border border-slate-200/90 hover:border-forest-800 shadow-2xs hover:shadow-editorial transition-all cursor-pointer flex flex-col justify-between gap-5">
+            <div class="flex items-start justify-between">
+              <div class="w-11 h-11 rounded-xl bg-red-50 border border-red-200/80 text-red-600 flex items-center justify-center group-hover:scale-105 transition-transform">
+                <i data-lucide="cross" class="w-5 h-5"></i>
+              </div>
+              <span class="inline-flex items-center gap-1 text-[11px] font-mono-num font-semibold text-slate-400 group-hover:text-forest-900 transition-colors">
+                <span data-cat-badge="First Aid">Filter</span>
+                <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>
+              </span>
+            </div>
+            <div>
+              <h3 class="text-base font-extrabold text-slate-900 group-hover:text-forest-900 transition-colors">First Aid</h3>
+              <p class="text-xs text-slate-500 mt-1">Antiseptics, dressings &amp; wound care</p>
+            </div>
+          </button>
+
+          <!-- 6. Daily Wellness -->
+          <button type="button" data-jump-category="Daily Wellness"
+            class="group text-left p-5 rounded-2xl bg-alabaster hover:bg-white border border-slate-200/90 hover:border-forest-800 shadow-2xs hover:shadow-editorial transition-all cursor-pointer flex flex-col justify-between gap-5">
+            <div class="flex items-start justify-between">
+              <div class="w-11 h-11 rounded-xl bg-teal-50 border border-teal-200/80 text-teal-600 flex items-center justify-center group-hover:scale-105 transition-transform">
+                <i data-lucide="sun" class="w-5 h-5"></i>
+              </div>
+              <span class="inline-flex items-center gap-1 text-[11px] font-mono-num font-semibold text-slate-400 group-hover:text-forest-900 transition-colors">
+                <span data-cat-badge="Daily Wellness">Filter</span>
+                <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>
+              </span>
+            </div>
+            <div>
+              <h3 class="text-base font-extrabold text-slate-900 group-hover:text-forest-900 transition-colors">Daily Wellness</h3>
+              <p class="text-xs text-slate-500 mt-1">Hydration &amp; family essentials</p>
+            </div>
+          </button>
+
+          <!-- 7. Diabetes & Heart Care -->
+          <button type="button" data-jump-category="Diabetes & Heart Care"
+            class="group text-left p-5 rounded-2xl bg-alabaster hover:bg-white border border-slate-200/90 hover:border-forest-800 shadow-2xs hover:shadow-editorial transition-all cursor-pointer flex flex-col justify-between gap-5">
+            <div class="flex items-start justify-between">
+              <div class="w-11 h-11 rounded-xl bg-indigo-50 border border-indigo-200/80 text-indigo-600 flex items-center justify-center group-hover:scale-105 transition-transform">
+                <i data-lucide="heart-pulse" class="w-5 h-5"></i>
+              </div>
+              <span class="inline-flex items-center gap-1 text-[11px] font-mono-num font-semibold text-slate-400 group-hover:text-forest-900 transition-colors">
+                <span data-cat-badge="Diabetes & Heart Care">Filter</span>
+                <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>
+              </span>
+            </div>
+            <div>
+              <h3 class="text-base font-extrabold text-slate-900 group-hover:text-forest-900 transition-colors">Diabetes &amp; Heart Care</h3>
+              <p class="text-xs text-slate-500 mt-1">Monitors &amp; daily support</p>
+            </div>
+          </button>
+
+          <!-- 8. Baby & Mother Care -->
+          <button type="button" data-jump-category="Baby & Mother Care"
+            class="group text-left p-5 rounded-2xl bg-alabaster hover:bg-white border border-slate-200/90 hover:border-forest-800 shadow-2xs hover:shadow-editorial transition-all cursor-pointer flex flex-col justify-between gap-5">
+            <div class="flex items-start justify-between">
+              <div class="w-11 h-11 rounded-xl bg-purple-50 border border-purple-200/80 text-purple-600 flex items-center justify-center group-hover:scale-105 transition-transform">
+                <i data-lucide="baby" class="w-5 h-5"></i>
+              </div>
+              <span class="inline-flex items-center gap-1 text-[11px] font-mono-num font-semibold text-slate-400 group-hover:text-forest-900 transition-colors">
+                <span data-cat-badge="Baby & Mother Care">Filter</span>
+                <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>
+              </span>
+            </div>
+            <div>
+              <h3 class="text-base font-extrabold text-slate-900 group-hover:text-forest-900 transition-colors">Baby &amp; Mother Care</h3>
+              <p class="text-xs text-slate-500 mt-1">Gentle pediatric &amp; maternal care</p>
+            </div>
+          </button>
+
+        </div>
+
+        <!-- Footer Caption Strip -->
+        <div class="pt-4 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+          <div class="flex items-center gap-2">
+            <i data-lucide="check-circle-2" class="w-4 h-4 text-forest-800"></i>
+            <span>All items are over-the-counter (OTC) essentials &mdash; no prescription upload required.</span>
+          </div>
+          <a href="#store" class="font-bold text-forest-900 hover:underline">Jump to Live Pharmacy Shelf &darr;</a>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ==================== SECTION C: LIVE INTERACTIVE OTC MEDICINE STOREFRONT ==================== -->
+    <section id="store" class="py-16 lg:py-24 bg-alabaster">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+
+        <!-- Header Row -->
+        <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6 reveal-up">
+          <div>
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold">
+              <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+              <span>Connected to Live Pharmacy Stock</span>
+            </div>
+            <h2 class="text-3xl sm:text-4xl font-extrabold text-slate-900 mt-3">
+              Live OTC Medicine Shelf
+            </h2>
+            <p class="text-sm text-slate-600 mt-1.5 max-w-2xl">
+              Real-time over-the-counter inventory synced with our Pharmacist Command Center. Add medicines to your cart and place an instant Cash-on-Delivery order.
+            </p>
           </div>
 
-          <form id="form-register" class="auth-form" novalidate>
-            <div class="field-group">
-              <label for="reg-email" class="field-label">Email address</label>
-              <div class="input-wrap">
-                <span class="input-icon-left" aria-hidden="true">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <rect width="20" height="16" x="2" y="4" rx="2"/>
-                    <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
-                  </svg>
-                </span>
-                <input type="email" id="reg-email" class="text-input" autocomplete="email" placeholder="pharmacist@pharmadrop.lk" required>
+          <!-- Cart Summary Trigger Pill -->
+          <button type="button" id="btn-store-cart-summary"
+            class="self-start lg:self-auto inline-flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-forest-900 hover:bg-forest-800 text-white text-xs font-bold shadow-sm transition-all cursor-pointer">
+            <i data-lucide="shopping-cart" class="w-4 h-4 text-brandAmber-400"></i>
+            <span>Quick-Order Cart: <span id="store-cart-items-badge" class="font-mono-num text-brandAmber-400">0 items</span></span>
+            <span class="h-3.5 w-px bg-white/20"></span>
+            <span id="store-cart-total-badge" class="font-mono-num">LKR 0.00</span>
+          </button>
+        </div>
+
+        <!-- Filter Pills + Instant Search Toolbar -->
+        <div class="p-3.5 rounded-2xl bg-white border border-slate-200/90 shadow-2xs flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3.5">
+
+          <!-- Category Filter Pills -->
+          <div id="store-filter-pills" class="flex flex-wrap items-center gap-1.5 text-xs">
+            <button type="button" data-store-category="All"
+              class="px-3.5 py-2 rounded-xl bg-forest-900 text-white font-bold cursor-pointer transition-all">
+              All
+            </button>
+            <button type="button" data-store-category="Pain Relief"
+              class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold cursor-pointer transition-all">
+              Pain Relief
+            </button>
+            <button type="button" data-store-category="Cough & Cold"
+              class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold cursor-pointer transition-all">
+              Cough &amp; Cold
+            </button>
+            <button type="button" data-store-category="Digestive Care"
+              class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold cursor-pointer transition-all">
+              Digestive Care
+            </button>
+            <button type="button" data-store-category="Vitamins & Supplements"
+              class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold cursor-pointer transition-all">
+              Vitamins &amp; Supplements
+            </button>
+            <button type="button" data-store-category="First Aid"
+              class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold cursor-pointer transition-all">
+              First Aid
+            </button>
+            <!-- Dynamic Extra Category Pill (shown if user selects cards 6-8 from Section B) -->
+            <button type="button" id="dynamic-extra-cat-pill" data-store-category=""
+              class="hidden px-3.5 py-2 rounded-xl bg-forest-900 text-white font-bold cursor-pointer transition-all">
+            </button>
+          </div>
+
+          <!-- Instant Search Input -->
+          <div class="relative w-full lg:w-80 flex-shrink-0">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input type="search" id="store-search-input"
+              placeholder="Search medicine name, generic salt..."
+              class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-alabaster border border-slate-200 text-xs font-medium text-slate-900 placeholder-slate-400 focus:outline-none focus:border-forest-800 focus:bg-white transition-all">
+          </div>
+        </div>
+
+        <!-- Active Filter Meta Row -->
+        <div class="flex items-center justify-between text-xs text-slate-500 px-1">
+          <div id="store-results-meta">Showing live shelf stock</div>
+          <button type="button" id="btn-reset-store-filters" class="hidden font-bold text-forest-900 hover:underline cursor-pointer">
+            Reset filters &times;
+          </button>
+        </div>
+
+        <!-- Live Medicine Cards Grid (Populated via assets/js/landing.js from PharmaDB.medicines) -->
+        <div id="otc-store-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+          <!-- Rendered dynamically -->
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ==================== SECTION D: ASYMMETRIC BENTO TRUST GRID ==================== -->
+    <section class="py-16 lg:py-24 bg-white border-y border-slate-200/80">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
+
+        <!-- Header -->
+        <div class="max-w-2xl space-y-3 reveal-up">
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-forest-50 border border-forest-900/10 text-forest-900 text-xs font-bold uppercase tracking-wider">
+            <i data-lucide="heart-handshake" class="w-3.5 h-3.5"></i>
+            Care you can count on
+          </span>
+          <h2 class="text-3xl sm:text-4xl font-extrabold text-slate-900 leading-tight">
+            The pharmacy your family already trusts, now at your doorstep
+          </h2>
+        </div>
+
+        <!-- Asymmetric 3-Card Bento Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 reveal-up">
+
+          <!-- Card 1: Large Left Feature Card (7 cols, spans 2 rows on lg) -->
+          <div class="lg:col-span-6 lg:row-span-2 rounded-3xl bg-alabaster border border-slate-200/90 p-7 sm:p-9 flex flex-col justify-between gap-8 shadow-editorial">
+            <div class="space-y-4">
+              <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-forest-900 shadow-2xs">
+                <i data-lucide="badge-check" class="w-4 h-4 text-emerald-600"></i>
+                <span>NMRA &amp; SLMC Compliant Sourcing</span>
               </div>
-              <span class="field-error" role="alert"></span>
+              <h3 class="text-2xl sm:text-3xl font-extrabold text-slate-900 leading-snug">
+                Genuine stock, sourced from authorized distributors only.
+              </h3>
+              <p class="text-sm text-slate-600 leading-relaxed">
+                Every pack, strip, bottle, and inhaler on our shelf is procured directly from NMRA-registered pharmaceutical distributors in Sri Lanka. Before any parcel is sealed for dispatch, our pharmacist physically inspects lot numbers and tamper-evident seals.
+              </p>
             </div>
 
-            <div class="field-row-2">
-              <div class="field-group">
-                <label for="reg-password" class="field-label">Password</label>
-                <div class="input-wrap">
-                  <span class="input-icon-left" aria-hidden="true">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                      <rect width="18" height="11" x="3" y="11" rx="2" ry="2"/>
-                      <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
-                    </svg>
-                  </span>
-                  <input type="password" id="reg-password" class="text-input has-eye" autocomplete="new-password" placeholder="At least 8 chars" required>
-                  <button type="button" class="eye-btn" data-toggle-password="reg-password" aria-label="Show password" aria-pressed="false">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                      <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/>
-                      <circle cx="12" cy="12" r="3"/>
-                    </svg>
-                  </button>
-                </div>
-                <span class="field-error" role="alert"></span>
-              </div>
-
-              <div class="field-group">
-                <label for="reg-repeat" class="field-label">Repeat password</label>
-                <div class="input-wrap">
-                  <span class="input-icon-left" aria-hidden="true">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-                      <path d="m9 12 2 2 4-4"/>
-                    </svg>
-                  </span>
-                  <input type="password" id="reg-repeat" class="text-input has-eye" autocomplete="new-password" placeholder="Confirm password" required>
-                  <button type="button" class="eye-btn" data-toggle-password="reg-repeat" aria-label="Show repeated password" aria-pressed="false">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                      <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/>
-                      <circle cx="12" cy="12" r="3"/>
-                    </svg>
-                  </button>
-                </div>
-                <span class="field-error" role="alert"></span>
-              </div>
-            </div>
-
-            <!-- Live 4-Segment Password Strength Meter -->
-            <div class="strength-meter" aria-live="polite">
-              <div class="strength-bars">
-                <span id="pw-seg-1" class="strength-seg"></span>
-                <span id="pw-seg-2" class="strength-seg"></span>
-                <span id="pw-seg-3" class="strength-seg"></span>
-                <span id="pw-seg-4" class="strength-seg"></span>
-              </div>
-              <div class="strength-meta">
-                <span>Password strength</span>
-                <span id="pw-strength-label" class="strength-label">Enter a password</span>
-              </div>
-            </div>
-
-            <!-- Tinted Offline Recovery Keys Card -->
-            <div class="recovery-keys-card">
-              <div class="recovery-card-head">
-                <span class="recovery-key-badge" aria-hidden="true">
-                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                    <circle cx="7.5" cy="15.5" r="5.5"/>
-                    <path d="m21 2-9.6 9.6"/>
-                    <path d="m15.5 7.5 3 3L22 7l-3-3"/>
-                  </svg>
-                </span>
+            <!-- Highlight Metric + Verification Checklist Box -->
+            <div class="rounded-2xl bg-white border border-slate-200/90 p-5 space-y-4">
+              <div class="flex items-baseline justify-between gap-4 pb-4 border-b border-slate-100">
                 <div>
-                  <div class="recovery-card-title">Offline recovery keys</div>
-                  <div class="recovery-card-sub">Reset your password without email</div>
+                  <div class="font-mono-num text-4xl font-extrabold text-forest-900">100%</div>
+                  <div class="text-xs font-bold text-slate-700 mt-1">Batch &amp; expiry verification before dispatch</div>
+                </div>
+                <div class="w-12 h-12 rounded-2xl bg-forest-50 text-forest-900 flex items-center justify-center flex-shrink-0">
+                  <i data-lucide="shield-check" class="w-6 h-6"></i>
                 </div>
               </div>
-
-              <!-- Security Question 1 -->
-              <div class="question-block">
-                <div class="field-group">
-                  <label for="reg-q1" class="field-label">Security question 1</label>
-                  <div class="select-wrap">
-                    <select id="reg-q1" class="select-input">
-                      <option value="What was the name of your first clinical training hospital?">What was the name of your first clinical training hospital?</option>
-                      <option value="Who was your first pharmacy mentor?">Who was your first pharmacy mentor?</option>
-                      <option value="What is your hometown?">What is your hometown?</option>
-                      <option value="What was your first pharmacy workplace?">What was your first pharmacy workplace?</option>
-                    </select>
-                    <span class="select-chevron" aria-hidden="true">
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="m6 9 6 6 6-6"/>
-                      </svg>
-                    </span>
-                  </div>
-                </div>
-
-                <div class="field-group">
-                  <div class="input-wrap">
-                    <span class="input-icon-left" aria-hidden="true">
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
-                      </svg>
-                    </span>
-                    <input type="text" id="reg-a1" class="text-input" placeholder="Answer 1 (case-insensitive)" aria-label="Answer 1" required>
-                  </div>
-                  <span class="field-error" role="alert"></span>
-                </div>
-              </div>
-
-              <!-- Security Question 2 -->
-              <div class="question-block">
-                <div class="field-group">
-                  <label for="reg-q2" class="field-label">Security question 2</label>
-                  <div class="select-wrap">
-                    <select id="reg-q2" class="select-input">
-                      <option value="What is your SLMC registration city?">What is your SLMC registration city?</option>
-                      <option value="Which university did you graduate from?">Which university did you graduate from?</option>
-                      <option value="Who was your favourite lecturer?">Who was your favourite lecturer?</option>
-                      <option value="What was the title of your final-year project?">What was the title of your final-year project?</option>
-                    </select>
-                    <span class="select-chevron" aria-hidden="true">
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="m6 9 6 6 6-6"/>
-                      </svg>
-                    </span>
-                  </div>
-                </div>
-
-                <div class="field-group">
-                  <div class="input-wrap">
-                    <span class="input-icon-left" aria-hidden="true">
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
-                      </svg>
-                    </span>
-                    <input type="text" id="reg-a2" class="text-input" placeholder="Answer 2 (case-insensitive)" aria-label="Answer 2" required>
-                  </div>
-                  <span class="field-error" role="alert"></span>
-                </div>
-              </div>
+              <ul class="space-y-2.5 text-xs font-medium text-slate-600">
+                <li class="flex items-center gap-2.5">
+                  <i data-lucide="check" class="w-4 h-4 text-emerald-600 flex-shrink-0"></i>
+                  <span>Original manufacturer blister packs &amp; sealed cartons</span>
+                </li>
+                <li class="flex items-center gap-2.5">
+                  <i data-lucide="check" class="w-4 h-4 text-emerald-600 flex-shrink-0"></i>
+                  <span>Zero third-party marketplace aggregators or unverified stock</span>
+                </li>
+                <li class="flex items-center gap-2.5">
+                  <i data-lucide="check" class="w-4 h-4 text-emerald-600 flex-shrink-0"></i>
+                  <span>Signed pharmacist inspection slip enclosed inside every bag</span>
+                </li>
+              </ul>
             </div>
-
-            <button type="submit" id="btn-register-submit" class="primary-btn">Create account</button>
-          </form>
-
-          <p class="switch-prompt">
-            Already have a pharmacist account?
-            <a href="#login" class="inline-text-link" data-nav-view="login">Sign in</a>
-          </p>
-        </section>
-
-        <!-- ==================== VIEW 3: RECOVER ACCESS ==================== -->
-        <section id="view-recover" class="auth-view" aria-label="Recover your access">
-          <div class="view-header">
-            <h1 class="view-title">Recover your access</h1>
-            <p class="view-subtitle">Answer your two security questions. No email needed.</p>
           </div>
 
-          <form id="form-recover" class="auth-form" novalidate>
-            <div class="field-group">
-              <label for="recover-email" class="field-label">Email address</label>
-              <div class="input-wrap">
-                <span class="input-icon-left" aria-hidden="true">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <rect width="20" height="16" x="2" y="4" rx="2"/>
-                    <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
-                  </svg>
-                </span>
-                <input type="email" id="recover-email" class="text-input" autocomplete="email" placeholder="pharmacist@pharmadrop.lk" required>
+          <!-- Card 2: Top Right Dark-Emerald (#06372E) Card -->
+          <div class="lg:col-span-6 forest-editorial-surface rounded-3xl p-7 sm:p-8 text-white relative overflow-hidden shadow-xl border border-forest-800 flex flex-col justify-between gap-6">
+            <div class="forest-grid-pattern absolute inset-0 pointer-events-none"></div>
+            <div class="relative z-10 flex items-start justify-between gap-4">
+              <div class="w-11 h-11 rounded-2xl bg-brandAmber-400 text-forest-950 flex items-center justify-center flex-shrink-0 shadow-sm">
+                <i data-lucide="thermometer-snowflake" class="w-5 h-5"></i>
               </div>
-              <span class="field-error" role="alert"></span>
+              <span class="font-mono-num text-xs font-bold px-3 py-1 rounded-full bg-white/10 border border-white/15 text-brandAmber-300">
+                18&deg;C &ndash; 24&deg;C Controlled
+              </span>
+            </div>
+            <div class="relative z-10 space-y-2.5">
+              <h3 class="text-xl sm:text-2xl font-extrabold text-white leading-snug">
+                FEFO expiry &amp; cold-chain storage, done right.
+              </h3>
+              <p class="text-sm text-emerald-100/85 leading-relaxed">
+                Medicines are stored in climate-monitored racks using strict First-Expiry-First-Out (FEFO) rotation and checked for long remaining shelf life prior to rider dispatch.
+              </p>
+            </div>
+          </div>
+
+          <!-- Card 3: Bottom Right Interactive Dialogue Card -->
+          <div class="lg:col-span-6 rounded-3xl bg-alabaster border border-slate-200/90 p-7 sm:p-8 flex flex-col justify-between gap-6 shadow-editorial">
+            <div>
+              <h3 class="text-xl sm:text-2xl font-extrabold text-slate-900">
+                Transparent bills you can verify.
+              </h3>
+              <p class="text-xs text-slate-500 mt-1">Direct clarity before a single rupee changes hands.</p>
             </div>
 
-            <div class="field-group">
-              <label for="recover-a1" class="field-label">Answer 1</label>
-              <p id="recover-q1-hint" class="recover-question-hint">Question 1 appears once you enter your email</p>
-              <div class="input-wrap">
-                <span class="input-icon-left" aria-hidden="true">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
-                  </svg>
-                </span>
-                <input type="text" id="recover-a1" class="text-input" placeholder="Enter your answer" required>
-              </div>
-              <span class="field-error" role="alert"></span>
-            </div>
-
-            <div class="field-group">
-              <label for="recover-a2" class="field-label">Answer 2</label>
-              <p id="recover-q2-hint" class="recover-question-hint">Question 2 appears once you enter your email</p>
-              <div class="input-wrap">
-                <span class="input-icon-left" aria-hidden="true">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
-                  </svg>
-                </span>
-                <input type="text" id="recover-a2" class="text-input" placeholder="Enter your answer" required>
-              </div>
-              <span class="field-error" role="alert"></span>
-            </div>
-
-            <div id="recover-reset-fields" class="recover-reset-fields">
-              <div class="field-group">
-                <label for="recover-new-password" class="field-label">New password</label>
-                <div class="input-wrap">
-                  <span class="input-icon-left" aria-hidden="true">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                      <rect width="18" height="11" x="3" y="11" rx="2" ry="2"/>
-                      <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
-                    </svg>
-                  </span>
-                  <input type="password" id="recover-new-password" class="text-input has-eye" autocomplete="new-password" placeholder="At least 8 characters">
-                  <button type="button" class="eye-btn" data-toggle-password="recover-new-password" aria-label="Show new password" aria-pressed="false">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                      <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/>
-                      <circle cx="12" cy="12" r="3"/>
-                    </svg>
-                  </button>
+            <!-- Clean Chat-Style UI Bubbles -->
+            <div class="space-y-3.5">
+              <!-- Customer Bubble -->
+              <div class="flex items-end gap-2.5">
+                <div class="w-8 h-8 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center text-xs font-bold flex-shrink-0">
+                  C
                 </div>
-                <span class="field-error" role="alert"></span>
+                <div class="rounded-2xl rounded-bl-sm bg-white border border-slate-200 px-4 py-3 text-xs font-medium text-slate-700 shadow-2xs max-w-md">
+                  &ldquo;Will I know the exact total before paying?&rdquo;
+                </div>
               </div>
 
-              <div class="field-group">
-                <label for="recover-repeat-password" class="field-label">Repeat new password</label>
-                <div class="input-wrap">
-                  <span class="input-icon-left" aria-hidden="true">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-                      <path d="m9 12 2 2 4-4"/>
-                    </svg>
-                  </span>
-                  <input type="password" id="recover-repeat-password" class="text-input has-eye" autocomplete="new-password" placeholder="Confirm new password">
-                  <button type="button" class="eye-btn" data-toggle-password="recover-repeat-password" aria-label="Show repeated new password" aria-pressed="false">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                      <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/>
-                      <circle cx="12" cy="12" r="3"/>
-                    </svg>
-                  </button>
+              <!-- Pharmacist Bubble -->
+              <div class="flex items-end justify-end gap-2.5">
+                <div class="rounded-2xl rounded-br-sm bg-forest-900 text-white px-4 py-3 text-xs leading-relaxed shadow-sm max-w-md">
+                  &ldquo;Yes &mdash; our pharmacist checks every item price and sends an exact Cash-on-Delivery bill with zero hidden charges.&rdquo;
+                  <div class="mt-1.5 text-[10px] font-mono-num text-brandAmber-400 font-semibold">
+                    Verified &bull; SLMC Pharmacist Desk
+                  </div>
                 </div>
-                <span class="field-error" role="alert"></span>
+                <div class="w-8 h-8 rounded-full bg-brandAmber-400 text-forest-950 flex items-center justify-center text-xs font-extrabold flex-shrink-0">
+                  Rx
+                </div>
               </div>
             </div>
+          </div>
 
-            <button type="submit" id="btn-recover-submit" class="primary-btn">Verify and reset password</button>
-          </form>
+        </div>
+      </div>
+    </section>
 
-          <p class="switch-prompt">
-            <a href="#login" class="inline-text-link" data-nav-view="login">Back to sign in</a>
+    <!-- ==================== SECTION E: 3-STEP ORDER & COD WORKFLOW ==================== -->
+    <section id="how-it-works" class="py-16 lg:py-24 bg-alabaster">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
+
+        <!-- Header -->
+        <div class="text-center max-w-2xl mx-auto space-y-3 reveal-up">
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-forest-50 border border-forest-900/10 text-forest-900 text-xs font-bold uppercase tracking-wider">
+            <i data-lucide="zap" class="w-3.5 h-3.5"></i>
+            Skip the wait
+          </span>
+          <h2 class="text-3xl sm:text-4xl font-extrabold text-slate-900">
+            From live pharmacy shelf to your front gate in three steps
+          </h2>
+          <p class="text-sm text-slate-600">
+            No app downloads, no online card gateways, and zero guesswork.
           </p>
-        </section>
+        </div>
+
+        <!-- 3 Horizontal Process Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 relative reveal-up">
+
+          <!-- Step 01 -->
+          <div class="rounded-3xl bg-white border border-slate-200/90 p-7 shadow-editorial hover:shadow-editorial-hover transition-all flex flex-col justify-between gap-6">
+            <div class="flex items-center justify-between">
+              <span class="font-mono-num text-4xl font-extrabold text-forest-900 tracking-tight">01</span>
+              <div class="w-11 h-11 rounded-2xl bg-forest-50 border border-forest-900/10 text-forest-900 flex items-center justify-center">
+                <i data-lucide="mouse-pointer-click" class="w-5 h-5"></i>
+              </div>
+            </div>
+            <div class="space-y-2">
+              <h3 class="text-lg font-extrabold text-slate-900">Select &amp; Place Order</h3>
+              <p class="text-sm text-slate-600 leading-relaxed">
+                Choose your required OTC medicines from live shelf stock and submit your delivery address&mdash;no card details needed.
+              </p>
+            </div>
+          </div>
+
+          <!-- Step 02 -->
+          <div class="rounded-3xl bg-white border border-slate-200/90 p-7 shadow-editorial hover:shadow-editorial-hover transition-all flex flex-col justify-between gap-6">
+            <div class="flex items-center justify-between">
+              <span class="font-mono-num text-4xl font-extrabold text-forest-900 tracking-tight">02</span>
+              <div class="w-11 h-11 rounded-2xl bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center">
+                <i data-lucide="clipboard-check" class="w-5 h-5"></i>
+              </div>
+            </div>
+            <div class="space-y-2">
+              <h3 class="text-lg font-extrabold text-slate-900">Pharmacist Verifies Bill</h3>
+              <p class="text-sm text-slate-600 leading-relaxed">
+                Our licensed pharmacist checks stock availability, confirms the exact itemized bill, and assigns a dedicated local rider.
+              </p>
+            </div>
+          </div>
+
+          <!-- Step 03 -->
+          <div class="rounded-3xl bg-white border border-slate-200/90 p-7 shadow-editorial hover:shadow-editorial-hover transition-all flex flex-col justify-between gap-6">
+            <div class="flex items-center justify-between">
+              <span class="font-mono-num text-4xl font-extrabold text-forest-900 tracking-tight">03</span>
+              <div class="w-11 h-11 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center">
+                <i data-lucide="bike" class="w-5 h-5"></i>
+              </div>
+            </div>
+            <div class="space-y-2">
+              <h3 class="text-lg font-extrabold text-slate-900">Doorstep COD &amp; Review</h3>
+              <p class="text-sm text-slate-600 leading-relaxed">
+                Receive your sealed parcel at your door, pay exact cash on delivery, and rate both the pharmacy and rider.
+              </p>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SECTION F: DUAL-ROW MARQUEE REVIEWS (4.9/5) ==================== -->
+    <section id="reviews" class="py-16 lg:py-24 bg-white border-y border-slate-200/80 overflow-hidden">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-10">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 reveal-up">
+          <div class="space-y-3">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold uppercase tracking-wider">
+              <i data-lucide="star" class="w-3.5 h-3.5 fill-amber-400 text-amber-500"></i>
+              Verified Feedback
+            </span>
+            <h2 class="text-3xl sm:text-4xl font-extrabold text-slate-900">
+              Neighbors first, customers second
+            </h2>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3">
+            <!-- Rating Summary Pill -->
+            <div class="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-alabaster border border-slate-200/90 text-xs font-extrabold text-slate-900 shadow-2xs">
+              <span class="text-amber-500 text-sm">&#9733;</span>
+              <span id="reviews-summary-pill" class="font-mono-num">4.9 / 5.0 &#9733; from verified deliveries</span>
+            </div>
+
+            <!-- Leave a Live Review Button (syncs to PharmaDB.reviews) -->
+            <button type="button" id="btn-open-review-modal"
+              class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-forest-900 hover:bg-forest-800 text-white text-xs font-bold cursor-pointer transition-colors">
+              <i data-lucide="message-square-plus" class="w-3.5 h-3.5 text-brandAmber-400"></i>
+              <span>Leave a Review</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Smooth CSS Infinite Dual-Row Review Marquee (Pauses on Hover) -->
+      <div class="marquee-wrapper relative space-y-5 py-2">
+        <!-- Soft Edge Fade Masks -->
+        <div class="pointer-events-none absolute inset-y-0 left-0 w-16 sm:w-28 bg-gradient-to-r from-white to-transparent z-10"></div>
+        <div class="pointer-events-none absolute inset-y-0 right-0 w-16 sm:w-28 bg-gradient-to-l from-white to-transparent z-10"></div>
+
+        <!-- Row 1 (Scrolls Left) -->
+        <div id="reviews-marquee-row-1" class="marquee-row marquee-left">
+          <!-- Populated dynamically from PharmaDB.reviews + neighborhood testimonials -->
+        </div>
+
+        <!-- Row 2 (Scrolls Right) -->
+        <div id="reviews-marquee-row-2" class="marquee-row marquee-right">
+          <!-- Populated dynamically from PharmaDB.reviews + neighborhood testimonials -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SECTION G: PHARMACY LOCATION & DISPATCH HOURS CARD ==================== -->
+    <section id="location" class="py-16 lg:py-24 bg-alabaster">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+
+        <div class="max-w-2xl space-y-2 reveal-up">
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-forest-50 border border-forest-900/10 text-forest-900 text-xs font-bold uppercase tracking-wider">
+            <i data-lucide="map-pin" class="w-3.5 h-3.5"></i>
+            Local Dispatch Hub
+          </span>
+          <h2 class="text-3xl sm:text-4xl font-extrabold text-slate-900">
+            One of us is always nearby
+          </h2>
+        </div>
+
+        <!-- Clean Split Location Card -->
+        <div class="rounded-3xl bg-white border border-slate-200/90 shadow-editorial overflow-hidden grid grid-cols-1 lg:grid-cols-12 reveal-up">
+
+          <!-- Left Details Column (7 cols) -->
+          <div class="lg:col-span-7 p-7 sm:p-10 flex flex-col justify-between gap-8">
+            <div class="space-y-6">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h3 class="text-2xl font-extrabold text-slate-900">City Care Pharmacy (PharmaDrop Hub)</h3>
+                  <p class="text-xs font-medium text-slate-500 mt-0.5">SLMC Registered Dispensing &amp; Local COD Dispatch Center</p>
+                </div>
+                <span id="pharmacy-open-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-700">
+                  <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                  <span>Open Today</span>
+                </span>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 pt-2">
+                <!-- Address -->
+                <div class="p-4 rounded-2xl bg-alabaster border border-slate-200/70 space-y-1.5">
+                  <div class="flex items-center gap-2 text-xs font-bold text-forest-900 uppercase tracking-wider">
+                    <i data-lucide="building-2" class="w-4 h-4"></i>
+                    <span>Pharmacy Address</span>
+                  </div>
+                  <p class="text-sm font-bold text-slate-900">42 Peradeniya Road, Kandy, Sri Lanka</p>
+                  <p class="text-xs text-slate-500">Opposite Kandy Teaching Hospital Junction</p>
+                </div>
+
+                <!-- Operating Hours -->
+                <div class="p-4 rounded-2xl bg-alabaster border border-slate-200/70 space-y-1.5">
+                  <div class="flex items-center gap-2 text-xs font-bold text-forest-900 uppercase tracking-wider">
+                    <i data-lucide="clock" class="w-4 h-4"></i>
+                    <span>Operating Hours</span>
+                  </div>
+                  <p class="text-sm font-bold text-slate-900 font-mono-num">8:00 AM to 11:00 PM, All Days</p>
+                  <p class="text-xs text-slate-500">Including weekends &amp; Poya days</p>
+                </div>
+              </div>
+
+              <!-- Delivery Coverage Zones -->
+              <div class="space-y-2.5">
+                <div class="text-xs font-bold text-slate-500 uppercase tracking-wider">Active COD Delivery Coverage Zones</div>
+                <div class="flex flex-wrap items-center gap-2 text-xs font-bold text-forest-900">
+                  <span class="px-3 py-1.5 rounded-xl bg-forest-50 border border-forest-900/10">Kandy Central</span>
+                  <span class="text-slate-300">&bull;</span>
+                  <span class="px-3 py-1.5 rounded-xl bg-forest-50 border border-forest-900/10">Peradeniya</span>
+                  <span class="text-slate-300">&bull;</span>
+                  <span class="px-3 py-1.5 rounded-xl bg-forest-50 border border-forest-900/10">Katugastota</span>
+                  <span class="text-slate-300">&bull;</span>
+                  <span class="px-3 py-1.5 rounded-xl bg-forest-50 border border-forest-900/10">Ampitiya</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-4 border-t border-slate-100">
+              <a href="tel:0812233445"
+                 class="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-forest-900 hover:bg-forest-800 text-white text-xs font-extrabold transition-colors">
+                <i data-lucide="phone" class="w-4 h-4 text-brandAmber-400"></i>
+                <span>Call Pharmacy (<span class="font-mono-num">081-223 3445</span>)</span>
+              </a>
+
+              <button type="button" id="btn-check-zone"
+                class="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-white hover:bg-forest-50 border border-slate-200 hover:border-forest-800 text-slate-800 text-xs font-extrabold transition-colors cursor-pointer">
+                <i data-lucide="compass" class="w-4 h-4 text-forest-800"></i>
+                <span>Check Delivery Zone</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Right Visual Dispatch Radar Panel (5 cols) -->
+          <div class="lg:col-span-5 forest-editorial-surface p-7 sm:p-9 text-white relative overflow-hidden flex flex-col justify-between min-h-[290px]">
+            <div class="forest-grid-pattern absolute inset-0 pointer-events-none"></div>
+
+            <div class="relative z-10 flex items-center justify-between">
+              <span class="text-xs font-mono-num font-bold text-brandAmber-400 uppercase tracking-wider">Kandy 8km Dispatch Radius</span>
+              <span class="px-2.5 py-1 rounded-full bg-white/10 text-[11px] font-mono-num">LKR 250 Flat</span>
+            </div>
+
+            <!-- Stylized Concentric Radar Visual -->
+            <div class="relative z-10 my-6 flex items-center justify-center">
+              <div class="relative w-48 h-48 rounded-full border border-white/15 flex items-center justify-center">
+                <div class="w-32 h-32 rounded-full border border-brandAmber-400/35 flex items-center justify-center">
+                  <div class="w-14 h-14 rounded-2xl bg-brandAmber-400 text-forest-950 flex items-center justify-center shadow-lg">
+                    <i data-lucide="navigation" class="w-6 h-6"></i>
+                  </div>
+                </div>
+                <!-- Zone Pins -->
+                <span class="absolute -top-2.5 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded bg-forest-950/90 border border-white/15 text-[10px] font-mono-num">Katugastota &bull; 28m</span>
+                <span class="absolute -bottom-2.5 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded bg-forest-950/90 border border-white/15 text-[10px] font-mono-num">Ampitiya &bull; 25m</span>
+                <span class="absolute top-1/2 -left-6 -translate-y-1/2 px-2 py-0.5 rounded bg-forest-950/90 border border-white/15 text-[10px] font-mono-num">Peradeniya &bull; 20m</span>
+                <span class="absolute top-1/2 -right-6 -translate-y-1/2 px-2 py-0.5 rounded bg-brandAmber-400 text-forest-950 font-bold text-[10px] font-mono-num">Kandy &bull; 15m</span>
+              </div>
+            </div>
+
+            <div class="relative z-10 text-xs text-emerald-100/85 flex items-center justify-between border-t border-white/10 pt-4">
+              <span>Direct Pharmacy-to-Home Riders</span>
+              <span class="font-mono-num font-bold text-white">7.2494&deg; N, 80.6350&deg; E</span>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SECTION H: HIGH-CONTRAST EMERALD CTA BANNER ==================== -->
+    <section class="py-12 lg:py-16 px-4 sm:px-6 lg:px-8">
+      <div class="max-w-7xl mx-auto">
+        <div class="forest-editorial-surface rounded-[32px] p-8 sm:p-12 lg:p-14 text-white relative overflow-hidden shadow-2xl border border-forest-800 reveal-up">
+          <div class="forest-grid-pattern absolute inset-0 pointer-events-none"></div>
+
+          <div class="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-8">
+            <div class="max-w-2xl space-y-3">
+              <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-brandAmber-300 text-xs font-bold">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                <span>Ready for Immediate Dispatch</span>
+              </span>
+              <h2 class="text-2xl sm:text-4xl font-extrabold text-white leading-tight">
+                Need medicines delivered today &mdash; or managing pharmacy dispatch?
+              </h2>
+              <p class="text-sm sm:text-base text-emerald-100/85">
+                Order OTC healthcare essentials in seconds, or sign in to the Pharmacist Command Center.
+              </p>
+            </div>
+
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 flex-shrink-0">
+              <a href="#store"
+                 class="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl bg-brandAmber-400 hover:bg-brandAmber-300 text-slate-900 text-sm font-extrabold shadow-sm hover:shadow-amber-glow transition-all">
+                <i data-lucide="shopping-bag" class="w-4 h-4 text-forest-950"></i>
+                <span>Order Medicines Now</span>
+              </a>
+
+              <a href="pharmacist/auth.html" data-pharmacist-auth-link
+                 class="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl bg-white/12 hover:bg-white/20 backdrop-blur-md border border-white/25 text-white text-sm font-bold transition-all">
+                <i data-lucide="shield-check" class="w-4 h-4 text-brandAmber-400"></i>
+                <span>Pharmacist Admin Login &rarr;</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== ACCREDITED MULTI-COLUMN FOOTER ==================== -->
+  <footer class="bg-forest-950 text-slate-300 border-t border-forest-800/80 pt-16 pb-10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
+
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10">
+
+        <!-- Column 1: Brand Summary & 3 Accredited Trust Badges (5 cols) -->
+        <div class="lg:col-span-5 space-y-5">
+          <a href="#home" class="inline-flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-forest-800 flex items-center justify-center ring-1 ring-white/10">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <rect x="9.5" y="3.5" width="5" height="17" rx="2" fill="#FACC15"/>
+                <rect x="3.5" y="9.5" width="17" height="5" rx="2" fill="#FACC15"/>
+              </svg>
+            </div>
+            <div>
+              <div class="flex items-center gap-1.5">
+                <span class="font-extrabold text-lg text-white tracking-tight">PharmaDrop</span>
+                <span class="px-1.5 py-0.5 rounded bg-brandAmber-400 text-forest-950 font-mono-num text-[10px] font-extrabold">PRO</span>
+              </div>
+              <span class="text-xs text-emerald-200/70">Neighborhood OTC Medicine &amp; COD Dispatch System</span>
+            </div>
+          </a>
+
+          <p class="text-xs sm:text-sm text-slate-400 leading-relaxed max-w-md">
+            Bridging City Care Pharmacy in Kandy directly to neighborhood homes with pharmacist-checked itemized bills, climate-controlled OTC stock, and transparent Cash on Delivery.
+          </p>
+
+          <!-- 3 Trust Badges -->
+          <div class="flex flex-wrap gap-2 pt-1">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-[11px] font-semibold text-emerald-200">
+              <i data-lucide="award" class="w-3.5 h-3.5 text-brandAmber-400"></i>
+              SLMC Licensed Pharmacy
+            </span>
+            <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-[11px] font-semibold text-emerald-200">
+              <i data-lucide="shield-check" class="w-3.5 h-3.5 text-brandAmber-400"></i>
+              NMRA Approved Stock
+            </span>
+            <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-[11px] font-semibold text-emerald-200">
+              <i data-lucide="banknote" class="w-3.5 h-3.5 text-brandAmber-400"></i>
+              100% Verified COD
+            </span>
+          </div>
+        </div>
+
+        <!-- Column 2: Quick Portals (4 cols) -->
+        <div class="lg:col-span-4 space-y-4">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-white">Quick Portals</h3>
+          <ul class="space-y-2.5 text-xs sm:text-sm">
+            <li>
+              <a href="#store" class="inline-flex items-center gap-2 text-slate-300 hover:text-brandAmber-400 transition-colors">
+                <i data-lucide="store" class="w-4 h-4 text-emerald-400"></i>
+                <span>Customer OTC Store</span>
+              </a>
+            </li>
+            <li>
+              <a href="pharmacist/auth.html" class="inline-flex items-center gap-2 text-slate-300 hover:text-brandAmber-400 transition-colors">
+                <i data-lucide="lock-keyhole" class="w-4 h-4 text-emerald-400"></i>
+                <span>Pharmacist Login (<span class="font-mono-num text-xs">auth.html</span>)</span>
+              </a>
+            </li>
+            <li>
+              <a href="pharmacist/dashboard.html" class="inline-flex items-center gap-2 text-slate-300 hover:text-brandAmber-400 transition-colors">
+                <i data-lucide="layout-dashboard" class="w-4 h-4 text-emerald-400"></i>
+                <span>Admin Command Center (<span class="font-mono-num text-xs">dashboard.html</span>)</span>
+              </a>
+            </li>
+            <li>
+              <a href="rider/deliveries.html" data-rider-portal-link class="inline-flex items-center gap-2 text-slate-300 hover:text-brandAmber-400 transition-colors">
+                <i data-lucide="bike" class="w-4 h-4 text-emerald-400"></i>
+                <span>Delivery Rider Portal (<span class="font-mono-num text-xs">rider/deliveries.html</span>)</span>
+              </a>
+            </li>
+          </ul>
+        </div>
+
+        <!-- Column 3: Contact (3 cols) -->
+        <div class="lg:col-span-3 space-y-4">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-white">Pharmacy Desk Contact</h3>
+          <ul class="space-y-3 text-xs sm:text-sm text-slate-300">
+            <li class="flex items-center gap-2.5">
+              <i data-lucide="phone" class="w-4 h-4 text-brandAmber-400 flex-shrink-0"></i>
+              <a href="tel:0812233445" class="font-mono-num hover:text-white transition-colors">081-223 3445</a>
+            </li>
+            <li class="flex items-center gap-2.5">
+              <i data-lucide="mail" class="w-4 h-4 text-brandAmber-400 flex-shrink-0"></i>
+              <a href="mailto:support@pharmadrop.lk" class="hover:text-white transition-colors">support@pharmadrop.lk</a>
+            </li>
+            <li class="flex items-start gap-2.5">
+              <i data-lucide="map-pin" class="w-4 h-4 text-brandAmber-400 flex-shrink-0 mt-0.5"></i>
+              <span>42 Peradeniya Rd, Kandy</span>
+            </li>
+          </ul>
+        </div>
 
       </div>
-    </main>
 
+      <!-- Bottom Disclaimer & Copyright Bar -->
+      <div class="pt-8 border-t border-white/10 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 text-[11px] text-slate-400">
+        <p class="max-w-3xl leading-relaxed">
+          <strong class="text-slate-300">Medical Disclaimer:</strong> PharmaDrop PRO dispatches verified over-the-counter (OTC) healthcare essentials only. Prescription-only (Schedule IIB/III) medicines are never dispensed online without in-person clinical evaluation. For medical emergencies in Sri Lanka, call <span class="font-mono-num text-slate-200">1990</span> (Suwa Seriya).
+        </p>
+        <p class="font-mono-num flex-shrink-0">&copy; <span id="footer-year">2026</span> PharmaDrop PRO. All rights reserved.</p>
+      </div>
+
+    </div>
+  </footer>
+
+  <!-- ==================== SLIDE-OVER CUSTOMER QUICK-ORDER CART DRAWER ==================== -->
+  <div id="cart-drawer-backdrop" class="fixed inset-0 z-50 bg-slate-950/45 backdrop-blur-xs hidden opacity-0 transition-opacity duration-200" aria-hidden="true"></div>
+
+  <aside id="cart-drawer" aria-labelledby="cart-drawer-title"
+         class="fixed top-0 right-0 z-50 h-full w-full max-w-md bg-white shadow-2xl border-l border-slate-200 transform translate-x-full transition-transform duration-300 ease-out flex flex-col">
+
+    <!-- Drawer Header -->
+    <div class="px-6 py-4 bg-forest-900 text-white flex items-center justify-between flex-shrink-0">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-lg bg-brandAmber-400 text-forest-950 flex items-center justify-center">
+          <i data-lucide="shopping-bag" class="w-4 h-4"></i>
+        </div>
+        <div>
+          <h2 id="cart-drawer-title" class="text-sm font-extrabold">Customer Quick-Order Cart</h2>
+          <p class="text-[11px] text-emerald-200/80">Cash on Delivery &bull; Pharmacist Bill Check</p>
+        </div>
+      </div>
+      <button type="button" id="btn-close-cart" aria-label="Close Cart Drawer"
+        class="p-1.5 rounded-lg text-emerald-100 hover:text-white hover:bg-white/10 transition-colors cursor-pointer">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+    </div>
+
+    <!-- Drawer Scrollable Content -->
+    <div class="flex-1 overflow-y-auto p-6 space-y-6">
+
+      <!-- Order Confirmation Banner (shown right after placing an order) -->
+      <div id="cart-order-success" class="hidden rounded-2xl bg-emerald-50 border border-emerald-200 p-5 space-y-3">
+        <div class="flex items-center gap-2.5 text-emerald-800 font-extrabold text-sm">
+          <i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-600 flex-shrink-0"></i>
+          <span>COD Order Sent to Pharmacist Queue!</span>
+        </div>
+        <p class="text-xs text-emerald-700 leading-relaxed">
+          Your order <strong id="confirmed-order-code" class="font-mono-num">ORD-1001</strong> is now live in <code class="font-mono-num">PharmaDB.orders</code> awaiting pharmacist verification.
+        </p>
+        <div class="pt-1 flex items-center gap-2">
+          <a href="pharmacist/auth.html" data-pharmacist-auth-link
+             class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-forest-900 text-brandAmber-400 text-xs font-bold hover:bg-forest-800 transition-colors">
+            <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+            <span>Verify in Pharmacist Portal &rarr;</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- Cart Items List -->
+      <div id="cart-items-container" class="space-y-3">
+        <!-- Populated dynamically -->
+      </div>
+
+      <!-- Checkout Form (Shown when cart has items) -->
+      <form id="quick-order-form" class="space-y-4 pt-4 border-t border-slate-200/80 hidden">
+        <div class="flex items-center justify-between">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-800">Doorstep Delivery Details</h3>
+          <span class="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">Pay Cash on Arrival</span>
+        </div>
+
+        <div>
+          <label for="cust-name" class="block text-xs font-bold text-slate-700 mb-1">Patient / Recipient Name *</label>
+          <input type="text" id="cust-name" required placeholder="e.g. Nimali Fernando"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-alabaster border border-slate-200 text-xs font-medium text-slate-900 focus:outline-none focus:border-forest-800 focus:bg-white">
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="cust-phone" class="block text-xs font-bold text-slate-700 mb-1">Mobile Number *</label>
+            <input type="tel" id="cust-phone" required placeholder="077-1234567"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-alabaster border border-slate-200 text-xs font-mono-num font-medium text-slate-900 focus:outline-none focus:border-forest-800 focus:bg-white">
+          </div>
+          <div>
+            <label for="cust-zone" class="block text-xs font-bold text-slate-700 mb-1">Delivery Zone *</label>
+            <select id="cust-zone" required
+              class="w-full px-3 py-2.5 rounded-xl bg-alabaster border border-slate-200 text-xs font-semibold text-slate-800 focus:outline-none focus:border-forest-800 focus:bg-white">
+              <option value="Kandy Central">Kandy Central</option>
+              <option value="Peradeniya">Peradeniya</option>
+              <option value="Katugastota">Katugastota</option>
+              <option value="Ampitiya">Ampitiya</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label for="cust-address" class="block text-xs font-bold text-slate-700 mb-1">Street Address / Landmark *</label>
+          <textarea id="cust-address" rows="2" required placeholder="House No, Street, Landmark..."
+            class="w-full px-3.5 py-2.5 rounded-xl bg-alabaster border border-slate-200 text-xs font-medium text-slate-900 focus:outline-none focus:border-forest-800 focus:bg-white"></textarea>
+        </div>
+
+        <div>
+          <label for="cust-notes" class="block text-xs font-bold text-slate-700 mb-1">Delivery Note (Optional)</label>
+          <input type="text" id="cust-notes" placeholder="e.g. Ring gate bell upon arrival"
+            class="w-full px-3.5 py-2 rounded-xl bg-alabaster border border-slate-200 text-xs font-medium text-slate-900 focus:outline-none focus:border-forest-800 focus:bg-white">
+        </div>
+
+        <!-- Financial Summary Box -->
+        <div class="p-4 rounded-2xl bg-forest-50/70 border border-forest-900/10 space-y-2 text-xs">
+          <div class="flex items-center justify-between text-slate-600">
+            <span>Medicines Subtotal</span>
+            <span id="drawer-subtotal" class="font-mono-num font-bold text-slate-900">LKR 0.00</span>
+          </div>
+          <div class="flex items-center justify-between text-slate-600">
+            <span>Neighborhood Rider Fee</span>
+            <span id="drawer-delivery-fee" class="font-mono-num font-bold text-slate-900">LKR 250.00</span>
+          </div>
+          <div class="pt-2 border-t border-forest-900/10 flex items-center justify-between text-sm">
+            <span class="font-extrabold text-forest-900">Total COD Payable</span>
+            <span id="drawer-total-bill" class="font-mono-num font-extrabold text-forest-900 text-base">LKR 250.00</span>
+          </div>
+        </div>
+
+        <button type="submit" id="btn-submit-cod-order"
+          class="w-full py-3.5 px-5 rounded-2xl bg-brandAmber-400 hover:bg-brandAmber-300 active:bg-brandAmber-500 text-slate-900 text-xs sm:text-sm font-extrabold shadow-sm hover:shadow-amber-glow flex items-center justify-center gap-2 cursor-pointer transition-all">
+          <i data-lucide="send" class="w-4 h-4 text-forest-950"></i>
+          <span>Place COD Order</span>
+        </button>
+      </form>
+
+    </div>
+  </aside>
+
+  <!-- ==================== MODAL 1: CHECK DELIVERY ZONE ==================== -->
+  <div id="zone-checker-modal" class="fixed inset-0 z-50 bg-slate-950/45 backdrop-blur-xs hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full border border-slate-200 shadow-2xl overflow-hidden">
+      <div class="px-6 py-4 bg-forest-900 text-white flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="compass" class="w-4 h-4 text-brandAmber-400"></i>
+          <h3 class="text-sm font-extrabold">Check Kandy COD Coverage</h3>
+        </div>
+        <button type="button" id="btn-close-zone-modal" class="p-1 text-emerald-100 hover:text-white cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-6 space-y-4">
+        <p class="text-xs text-slate-600">Select your neighborhood to check guaranteed rider ETA and Cash-on-Delivery eligibility:</p>
+        <select id="zone-checker-select" class="w-full px-3.5 py-2.5 rounded-xl bg-alabaster border border-slate-200 text-xs font-bold text-slate-800 focus:outline-none focus:border-forest-800">
+          <option value="Kandy Central|15 - 22 Mins|LKR 250.00">Kandy Central (Town / Lake Round / Hospital Rd)</option>
+          <option value="Peradeniya|18 - 25 Mins|LKR 250.00">Peradeniya (Galaha Jct / University / Sarasavi Uyana)</option>
+          <option value="Katugastota|22 - 32 Mins|LKR 250.00">Katugastota ( Kurunegala Rd / Mahaiyawa)</option>
+          <option value="Ampitiya|20 - 30 Mins|LKR 250.00">Ampitiya (Tennekumbura / Dharmaraja Mawatha)</option>
+        </select>
+        <div id="zone-checker-result" class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 space-y-1.5 text-xs">
+          <div class="font-extrabold text-emerald-900 flex items-center gap-1.5">
+            <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600"></i>
+            <span id="zone-res-name">Kandy Central — Covered!</span>
+          </div>
+          <div class="text-emerald-800">Estimated Doorstep ETA: <strong id="zone-res-eta" class="font-mono-num">15 - 22 Mins</strong></div>
+          <div class="text-emerald-800">Flat COD Dispatch Fee: <strong id="zone-res-fee" class="font-mono-num">LKR 250.00</strong></div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <a href="#store" id="btn-zone-order-now" class="px-5 py-2.5 rounded-xl bg-brandAmber-400 hover:bg-brandAmber-300 text-slate-900 text-xs font-extrabold">
+            Browse Live OTC Shelf &rarr;
+          </a>
+        </div>
+      </div>
+    </div>
   </div>
 
-  <!-- Bottom Action Confirmation Toast -->
-  <div id="auth-toast" class="auth-toast" role="status" aria-live="polite">
-    <span class="auth-toast-dot" aria-hidden="true"></span>
-    <span id="auth-toast-msg"></span>
+  <!-- ==================== MODAL 2: SUBMIT CUSTOMER REVIEW ==================== -->
+  <div id="review-modal" class="fixed inset-0 z-50 bg-slate-950/45 backdrop-blur-xs hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full border border-slate-200 shadow-2xl overflow-hidden">
+      <div class="px-6 py-4 bg-forest-900 text-white flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="star" class="w-4 h-4 text-brandAmber-400"></i>
+          <h3 class="text-sm font-extrabold">Rate Your PharmaDrop Delivery</h3>
+        </div>
+        <button type="button" id="btn-close-review-modal" class="p-1 text-emerald-100 hover:text-white cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="customer-review-form" class="p-6 space-y-4">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="rev-customer" class="block text-xs font-bold text-slate-700 mb-1">Your Name *</label>
+            <input type="text" id="rev-customer" required placeholder="e.g. Kasun Bandara"
+              class="w-full px-3 py-2 rounded-xl bg-alabaster border border-slate-200 text-xs font-medium focus:outline-none focus:border-forest-800">
+          </div>
+          <div>
+            <label for="rev-order" class="block text-xs font-bold text-slate-700 mb-1">Order / Area *</label>
+            <input type="text" id="rev-order" required placeholder="e.g. ORD-1001"
+              class="w-full px-3 py-2 rounded-xl bg-alabaster border border-slate-200 text-xs font-mono-num font-medium focus:outline-none focus:border-forest-800">
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="rev-pharmacy-rating" class="block text-xs font-bold text-slate-700 mb-1">Pharmacy Rating</label>
+            <select id="rev-pharmacy-rating" class="w-full px-3 py-2 rounded-xl bg-alabaster border border-slate-200 text-xs font-bold">
+              <option value="5">5 &#9733; Excellent</option>
+              <option value="4">4 &#9733; Good</option>
+              <option value="3">3 &#9733; Average</option>
+            </select>
+          </div>
+          <div>
+            <label for="rev-rider-rating" class="block text-xs font-bold text-slate-700 mb-1">Rider Rating</label>
+            <select id="rev-rider-rating" class="w-full px-3 py-2 rounded-xl bg-alabaster border border-slate-200 text-xs font-bold">
+              <option value="5">5 &#9733; Excellent</option>
+              <option value="4">4 &#9733; Good</option>
+              <option value="3">3 &#9733; Average</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label for="rev-comment" class="block text-xs font-bold text-slate-700 mb-1">Feedback *</label>
+          <textarea id="rev-comment" rows="3" required placeholder="How was our medicine packaging, bill accuracy, and delivery speed?"
+            class="w-full px-3 py-2 rounded-xl bg-alabaster border border-slate-200 text-xs font-medium focus:outline-none focus:border-forest-800"></textarea>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" id="btn-cancel-review" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer">Cancel</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-brandAmber-400 hover:bg-brandAmber-300 text-slate-900 text-xs font-extrabold cursor-pointer">
+            Submit Verified Review
+          </button>
+        </div>
+      </form>
+    </div>
   </div>
 
-  <!-- Shared Storage & Auth Controller -->
+  <!-- Shared PharmaDB Engine, Toast System & Landing Page Controller -->
   <script src="assets/js/db.js"></script>
-  <script src="assets/js/auth.js"></script>
+  <script src="assets/js/toast.js"></script>
+  <script src="assets/js/landing.js"></script>
 </body>
 </html>

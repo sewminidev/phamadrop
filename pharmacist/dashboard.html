@@ -56,7 +56,7 @@
           sessionStorage.getItem('pharma_session') ||
           localStorage.getItem('pharma_session');
         if (!raw) {
-          window.location.replace('../login.html');
+          window.location.replace('auth.html');
           return;
         }
         var parsed = JSON.parse(raw);
@@ -65,10 +65,10 @@
           localStorage.removeItem('pharma_active_session');
           sessionStorage.removeItem('pharma_session');
           localStorage.removeItem('pharma_session');
-          window.location.replace('../login.html');
+          window.location.replace('auth.html');
         }
       } catch (e) {
-        window.location.replace('../login.html');
+        window.location.replace('auth.html');
       }
     })();
   </script>
@@ -146,7 +146,7 @@
               <i data-lucide="bike" class="w-4 h-4 text-slate-500"></i>
               <span>Delivery Riders</span>
             </div>
-            <span id="badge-nav-riders" class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-indigo-100 text-indigo-700 font-mono-num">3</span>
+            <span id="badge-nav-riders" class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-indigo-100 text-indigo-700 font-mono-num">0</span>
           </button>
 
           <!-- Tab 5: Customer Reviews -->
@@ -156,7 +156,7 @@
               <i data-lucide="star" class="w-4 h-4 text-slate-500"></i>
               <span>Customer Reviews</span>
             </div>
-            <span id="badge-nav-reviews" class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-amber-50 text-amber-700 border border-amber-200 font-mono-num">3</span>
+            <span id="badge-nav-reviews" class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-amber-50 text-amber-700 border border-amber-200 font-mono-num">0</span>
           </button>
         </div>
 
@@ -170,13 +170,13 @@
       <div class="p-2.5 rounded-xl bg-white border border-slate-200 shadow-2xs flex items-center justify-between gap-2">
         <div class="flex items-center gap-2.5 min-w-0">
           <div class="relative flex-shrink-0">
-            <img src="https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=100&auto=format&fit=crop&q=80" 
-                 alt="Dr. Kasun Perera" 
-                 class="w-9 h-9 rounded-full object-cover border border-teal-200">
+            <div class="w-9 h-9 rounded-full bg-teal-50 border border-teal-200 flex items-center justify-center text-teal-700">
+              <i data-lucide="user" class="w-4 h-4"></i>
+            </div>
             <span class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white"></span>
           </div>
           <div class="min-w-0">
-            <div id="sidebar-admin-username" class="text-xs font-bold text-slate-900 truncate">pharmacist@pharmadrop.lk</div>
+            <div id="sidebar-admin-username" class="text-xs font-bold text-slate-900 truncate">-</div>
             <div class="flex items-center gap-1.5 mt-0.5">
               <span id="sidebar-admin-role" class="text-[10px] text-slate-400 truncate">Pharmacist</span>
               <span id="sidebar-session-badge" class="inline-flex items-center gap-1 px-1.5 py-0.2 rounded-full bg-emerald-50 border border-emerald-200 text-[9px] font-bold text-emerald-700 flex-shrink-0">
@@ -487,22 +487,22 @@
           <!-- Left: Category Filter Pills -->
           <div id="inventory-category-pills" class="flex flex-wrap items-center gap-1.5 text-xs">
             <button type="button" data-category-filter="All" class="px-2.5 py-1 rounded-lg bg-teal-600 text-white font-semibold cursor-pointer">
-              All (<span id="cat-count-all">12</span>)
+              All (<span id="cat-count-all">0</span>)
             </button>
             <button type="button" data-category-filter="Pain Relief" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 font-medium cursor-pointer">
-              Pain Relief (<span id="cat-count-pain">3</span>)
+              Pain Relief (<span id="cat-count-pain">0</span>)
             </button>
             <button type="button" data-category-filter="Cough & Cold" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 font-medium cursor-pointer">
-              Cough &amp; Cold (<span id="cat-count-cough">3</span>)
+              Cough &amp; Cold (<span id="cat-count-cough">0</span>)
             </button>
             <button type="button" data-category-filter="Digestive Care" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 font-medium cursor-pointer">
-              Digestive (<span id="cat-count-digestive">2</span>)
+              Digestive (<span id="cat-count-digestive">0</span>)
             </button>
             <button type="button" data-category-filter="Vitamins & Supplements" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 font-medium cursor-pointer">
-              Vitamins (<span id="cat-count-vitamins">2</span>)
+              Vitamins (<span id="cat-count-vitamins">0</span>)
             </button>
             <button type="button" data-category-filter="First Aid" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 font-medium cursor-pointer">
-              First Aid (<span id="cat-count-firstaid">2</span>)
+              First Aid (<span id="cat-count-firstaid">0</span>)
             </button>
           </div>
 
@@ -574,7 +574,7 @@
               <i data-lucide="bike" class="w-4 h-4 text-slate-400"></i>
             </div>
             <div class="mt-1.5 flex items-baseline gap-2">
-              <span id="rider-kpi-total" class="font-mono-num font-extrabold text-xl text-slate-900">4</span>
+              <span id="rider-kpi-total" class="font-mono-num font-extrabold text-xl text-slate-900">0</span>
               <span class="text-[11px] text-teal-600 font-medium">Motorcycle Fleet</span>
             </div>
           </div>
@@ -585,7 +585,7 @@
               <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
             </div>
             <div class="mt-1.5 flex items-baseline gap-2">
-              <span id="rider-kpi-available" class="font-mono-num font-extrabold text-xl text-emerald-600">2</span>
+              <span id="rider-kpi-available" class="font-mono-num font-extrabold text-xl text-emerald-600">0</span>
               <span class="text-[11px] text-emerald-700 font-medium bg-emerald-50 px-1.5 py-0.5 rounded">Ready to Dispatch</span>
             </div>
           </div>
@@ -596,7 +596,7 @@
               <i data-lucide="package" class="w-4 h-4 text-indigo-500"></i>
             </div>
             <div class="mt-1.5 flex items-baseline gap-2">
-              <span id="rider-kpi-busy" class="font-mono-num font-extrabold text-xl text-indigo-600">1</span>
+              <span id="rider-kpi-busy" class="font-mono-num font-extrabold text-xl text-indigo-600">0</span>
               <span class="text-[11px] text-indigo-700 font-medium bg-indigo-50 px-1.5 py-0.5 rounded">On Active Delivery</span>
             </div>
           </div>
@@ -607,7 +607,7 @@
               <i data-lucide="check-circle" class="w-4 h-4 text-teal-600"></i>
             </div>
             <div class="mt-1.5 flex items-baseline gap-2">
-              <span id="rider-kpi-delivered" class="font-mono-num font-extrabold text-xl text-slate-900">529</span>
+              <span id="rider-kpi-delivered" class="font-mono-num font-extrabold text-xl text-slate-900">0</span>
               <span class="text-[11px] text-teal-600 font-medium">Parcels</span>
             </div>
           </div>
@@ -679,7 +679,7 @@
         <div>
           <div class="flex items-center gap-2">
             <h3 class="font-bold text-base text-slate-900">Verify Bill &amp; Dispatch Order</h3>
-            <span id="modal-order-id" class="font-mono-num font-semibold text-xs px-2 py-0.5 rounded bg-slate-200 text-slate-700">ORD-0000</span>
+            <span id="modal-order-id" class="font-mono-num font-semibold text-xs px-2 py-0.5 rounded bg-slate-200 text-slate-700">-</span>
           </div>
           <p class="text-xs text-slate-400 mt-0.5">Pharmacist inspection and rider assignment</p>
         </div>
@@ -734,7 +734,7 @@
           </div>
           <div class="flex items-center justify-between text-slate-600">
             <span>Delivery Flat Fee:</span>
-            <span id="modal-delivery-fee" class="font-mono-num font-semibold text-slate-800">LKR 250.00</span>
+            <span id="modal-delivery-fee" class="font-mono-num font-semibold text-slate-800">LKR 0.00</span>
           </div>
           <div class="pt-2 border-t border-teal-200/60 flex items-center justify-between text-sm">
             <span class="font-bold text-slate-900">Total COD Cash to Collect:</span>
@@ -951,7 +951,7 @@
   <script src="../assets/js/db.js"></script>
   <script>
     if (window.PharmaDB) {
-      window.PharmaDB.requireAuth('../login.html');
+      window.PharmaDB.requireAuth('auth.html');
     }
   </script>
   <script src="../assets/js/toast.js"></script>

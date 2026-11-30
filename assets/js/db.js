@@ -13,398 +13,16 @@ const PharmaDB = (function () {
     MEDICINES: 'pharmadrop_medicines',
     ORDERS: 'pharmadrop_orders',
     REVIEWS: 'pharmadrop_reviews',
-    INITIALIZED: 'pharmadrop_initialized_v2'
+    INITIALIZED: 'pharmadrop_initialized_v3'
   };
 
-  // Seed Data strictly aligned with database/pharmadrop_db.sql (Single Pharmacist Role, empty until registered)
+  // Empty initial tables (no hardcoded seed data)
   const INITIAL_SEED = {
     pharmacists: [],
-
-    riders: [
-      {
-        id: 'R-101',
-        code: 'R-101',
-        name: 'Kamal Silva',
-        phone: '077-1234567',
-        vehicle: 'CP BIK-4521',
-        area: 'Kandy Central',
-        status: 'Available',
-        activeOrders: 1,
-        totalDelivered: 142,
-        rating: 4.90
-      },
-      {
-        id: 'R-102',
-        code: 'R-102',
-        name: 'Dinesh Bandara',
-        phone: '071-4567890',
-        vehicle: 'CP ABK-9021',
-        area: 'Peradeniya',
-        status: 'Busy',
-        activeOrders: 1,
-        totalDelivered: 98,
-        rating: 4.80
-      },
-      {
-        id: 'R-103',
-        code: 'R-103',
-        name: 'Pradeep Kumara',
-        phone: '076-9876543',
-        vehicle: 'WP CAJ-1188',
-        area: 'Katugastota',
-        status: 'Available',
-        activeOrders: 0,
-        totalDelivered: 215,
-        rating: 4.95
-      },
-      {
-        id: 'R-104',
-        code: 'R-104',
-        name: 'Suresh Madushanka',
-        phone: '075-8899112',
-        vehicle: 'CP BDF-8812',
-        area: 'Galle Road / Kandy',
-        status: 'Off-Duty',
-        activeOrders: 0,
-        totalDelivered: 74,
-        rating: 4.75
-      }
-    ],
-
-    medicines: [
-      {
-        id: 'MED-101',
-        code: 'MED-101',
-        name: 'Panadol Advance 500mg',
-        genericName: 'Paracetamol',
-        category: 'Pain Relief',
-        unitPrice: 240,
-        stockQuantity: 150,
-        reorderLevel: 15,
-        expiryDate: '2027-10-15',
-        shelfLocation: 'Rack A-01',
-        unit: 'Pack of 20 Tablets',
-        description: 'Fast effective relief of headaches, body ache, feverishness and dental pain.'
-      },
-      {
-        id: 'MED-102',
-        code: 'MED-102',
-        name: 'Cetirizine Hydrochloride 10mg',
-        genericName: 'Cetirizine HCl',
-        category: 'Cough & Cold',
-        unitPrice: 180,
-        stockQuantity: 6, // LOW STOCK (< 10)
-        reorderLevel: 15,
-        expiryDate: '2027-04-20',
-        shelfLocation: 'Rack B-03',
-        unit: 'Strip of 10 Tablets',
-        description: 'Non-drowsy antihistamine for allergic rhinitis, sneezing and itching.'
-      },
-      {
-        id: 'MED-103',
-        code: 'MED-103',
-        name: 'Amoxicillin Trihydrate 500mg',
-        genericName: 'Amoxicillin',
-        category: 'Pain Relief',
-        unitPrice: 650,
-        stockQuantity: 45,
-        reorderLevel: 15,
-        expiryDate: '2026-11-25', // EXPIRING SOON (< 30 days)
-        shelfLocation: 'Rack A-04',
-        unit: 'Box of 10 Capsules',
-        description: 'Broad spectrum antibacterial oral medication.'
-      },
-      {
-        id: 'MED-104',
-        code: 'MED-104',
-        name: 'Gaviscon Double Action Liquid',
-        genericName: 'Sodium Alginate + Potassium Bicarbonate',
-        category: 'Digestive Care',
-        unitPrice: 1350,
-        stockQuantity: 28,
-        reorderLevel: 15,
-        expiryDate: '2027-09-01',
-        shelfLocation: 'Rack C-02',
-        unit: '150ml Glass Bottle',
-        description: 'Soothing relief from heartburn, acid reflux and indigestion.'
-      },
-      {
-        id: 'MED-105',
-        code: 'MED-105',
-        name: 'Salbutamol Inhaler 100mcg',
-        genericName: 'Salbutamol Sulfate',
-        category: 'Cough & Cold',
-        unitPrice: 950,
-        stockQuantity: 4, // LOW STOCK (< 10)
-        reorderLevel: 15,
-        expiryDate: '2027-06-30',
-        shelfLocation: 'Rack B-01',
-        unit: '200 Doses Canister',
-        description: 'Fast-acting bronchodilator for wheezing, asthma symptoms and shortness of breath.'
-      },
-      {
-        id: 'MED-106',
-        code: 'MED-106',
-        name: 'Vitamin C 500mg Chewable',
-        genericName: 'Ascorbic Acid',
-        category: 'Vitamins & Supplements',
-        unitPrice: 480,
-        stockQuantity: 85,
-        reorderLevel: 15,
-        expiryDate: '2028-01-10',
-        shelfLocation: 'Rack D-01',
-        unit: 'Bottle of 60 Tabs',
-        description: 'Daily immune system booster and antioxidant health supplement.'
-      },
-      {
-        id: 'MED-107',
-        code: 'MED-107',
-        name: 'Dextromethorphan HBr Cough Syrup',
-        genericName: 'Dextromethorphan HBr',
-        category: 'Cough & Cold',
-        unitPrice: 520,
-        stockQuantity: 34,
-        reorderLevel: 15,
-        expiryDate: '2027-03-12',
-        shelfLocation: 'Rack B-02',
-        unit: '100ml Bottle',
-        description: 'Cough suppressant for dry, tickly and irritating bronchial coughs.'
-      },
-      {
-        id: 'MED-108',
-        code: 'MED-108',
-        name: 'Betadine Antiseptic Ointment 10%',
-        genericName: 'Povidone-Iodine',
-        category: 'First Aid',
-        unitPrice: 420,
-        stockQuantity: 40,
-        reorderLevel: 15,
-        expiryDate: '2027-12-31',
-        shelfLocation: 'Rack E-01',
-        unit: '20g Topical Tube',
-        description: 'Broad spectrum microbicide for minor cuts, scrapes and wound dressing.'
-      },
-      {
-        id: 'MED-109',
-        code: 'MED-109',
-        name: 'Omeprazole Capsules 20mg',
-        genericName: 'Omeprazole Delayed-Release',
-        category: 'Digestive Care',
-        unitPrice: 380,
-        stockQuantity: 62,
-        reorderLevel: 15,
-        expiryDate: '2027-08-14',
-        shelfLocation: 'Rack C-01',
-        unit: 'Strip of 14 Capsules',
-        description: 'Proton pump inhibitor for severe gastritis, stomach ulcers and acid reflux.'
-      },
-      {
-        id: 'MED-110',
-        code: 'MED-110',
-        name: 'Deep Heat Rub Pain Relieving Cream',
-        genericName: 'Menthol & Methyl Salicylate',
-        category: 'Pain Relief',
-        unitPrice: 750,
-        stockQuantity: 22,
-        reorderLevel: 15,
-        expiryDate: '2027-11-20',
-        shelfLocation: 'Rack A-02',
-        unit: '50g Tube',
-        description: 'Fast relief from muscular aches, stiff joints, sprains and backache.'
-      },
-      {
-        id: 'MED-111',
-        code: 'MED-111',
-        name: 'Oral Rehydration Salts (ORS)',
-        genericName: 'Electrolyte Hydration Formula',
-        category: 'First Aid',
-        unitPrice: 120,
-        stockQuantity: 180,
-        reorderLevel: 25,
-        expiryDate: '2028-05-15',
-        shelfLocation: 'Rack E-03',
-        unit: 'Sachet (Makes 1L)',
-        description: 'WHO-standard dehydration recovery for diarrhea, vomiting and heat exhaustion.'
-      },
-      {
-        id: 'MED-112',
-        code: 'MED-112',
-        name: 'Multivitamin & Mineral Complex',
-        genericName: 'A-Z Micronutrients',
-        category: 'Vitamins & Supplements',
-        unitPrice: 1250,
-        stockQuantity: 55,
-        reorderLevel: 15,
-        expiryDate: '2027-07-25',
-        shelfLocation: 'Rack D-02',
-        unit: 'Bottle of 30 Softgels',
-        description: 'Complete nutritional balance, physical stamina and vitality booster.'
-      }
-    ],
-
-    orders: [
-      {
-        id: 'ORD-1001',
-        code: 'ORD-1001',
-        customerId: 'C-1',
-        customerName: 'Nimali Fernando',
-        customerPhone: '071-9876543',
-        customerAddress: '42 Peradeniya Rd, Kandy',
-        riderId: null,
-        riderName: 'Unassigned',
-        orderDate: '2026-11-06T00:45:00',
-        items: [
-          { medicineId: 'MED-101', name: 'Panadol Advance 500mg', qty: 2, unitPrice: 240 },
-          { medicineId: 'MED-104', name: 'Gaviscon Double Action Liquid', qty: 1, unitPrice: 1350 }
-        ],
-        subTotal: 1830,
-        deliveryFee: 250,
-        totalBill: 2080,
-        orderStatus: 'Pending Review',
-        paymentStatus: 'Unpaid (COD)',
-        notes: 'Urgent requirement for elderly parent. Please verify quickly.'
-      },
-      {
-        id: 'ORD-1002',
-        code: 'ORD-1002',
-        customerId: 'C-2',
-        customerName: 'Sunil Jayawardena',
-        customerPhone: '077-5551234',
-        customerAddress: '15/3 Temple Road, Peradeniya',
-        riderId: null,
-        riderName: 'Unassigned',
-        orderDate: '2026-11-06T00:52:00',
-        items: [
-          { medicineId: 'MED-106', name: 'Vitamin C 500mg Chewable', qty: 1, unitPrice: 480 },
-          { medicineId: 'MED-107', name: 'Dextromethorphan HBr Cough Syrup', qty: 2, unitPrice: 520 }
-        ],
-        subTotal: 1520,
-        deliveryFee: 250,
-        totalBill: 1770,
-        orderStatus: 'Pending Review',
-        paymentStatus: 'Unpaid (COD)',
-        notes: 'Ring front gate bell upon arrival.'
-      },
-      {
-        id: 'ORD-1003',
-        code: 'ORD-1003',
-        customerId: 'C-3',
-        customerName: 'Anoma Wickramasinghe',
-        customerPhone: '072-3334455',
-        customerAddress: '88 William Gopallawa Mawatha, Kandy',
-        riderId: 'R-101',
-        riderName: 'Kamal Silva',
-        orderDate: '2026-11-05T23:15:00',
-        items: [
-          { medicineId: 'MED-109', name: 'Omeprazole Capsules 20mg', qty: 2, unitPrice: 380 },
-          { medicineId: 'MED-110', name: 'Deep Heat Rub Pain Relieving Cream', qty: 1, unitPrice: 750 },
-          { medicineId: 'MED-108', name: 'Betadine Antiseptic Ointment 10%', qty: 1, unitPrice: 420 }
-        ],
-        subTotal: 1930,
-        deliveryFee: 250,
-        totalBill: 2180,
-        orderStatus: 'Out for Delivery',
-        paymentStatus: 'Unpaid (COD)',
-        notes: 'Keep change for 5000 note ready if possible.'
-      },
-      {
-        id: 'ORD-1004',
-        code: 'ORD-1004',
-        customerId: 'C-1',
-        customerName: 'Nimali Fernando',
-        customerPhone: '071-9876543',
-        customerAddress: '42 Peradeniya Rd, Kandy',
-        riderId: 'R-102',
-        riderName: 'Dinesh Bandara',
-        orderDate: '2026-11-05T20:30:00',
-        items: [
-          { medicineId: 'MED-101', name: 'Panadol Advance 500mg', qty: 1, unitPrice: 240 },
-          { medicineId: 'MED-112', name: 'Multivitamin & Mineral Complex', qty: 1, unitPrice: 1250 }
-        ],
-        subTotal: 1490,
-        deliveryFee: 250,
-        totalBill: 1740,
-        orderStatus: 'Delivered',
-        paymentStatus: 'Paid (Cash)',
-        deliveredAt: '2026-11-05T21:10:00',
-        notes: 'Cash collected in full by rider.'
-      },
-      {
-        id: 'ORD-1005',
-        code: 'ORD-1005',
-        customerId: 'C-2',
-        customerName: 'Sunil Jayawardena',
-        customerPhone: '077-5551234',
-        customerAddress: '15/3 Temple Road, Peradeniya',
-        riderId: 'R-103',
-        riderName: 'Pradeep Kumara',
-        orderDate: '2026-11-05T18:10:00',
-        items: [
-          { medicineId: 'MED-104', name: 'Gaviscon Double Action Liquid', qty: 2, unitPrice: 1350 },
-          { medicineId: 'MED-111', name: 'Oral Rehydration Salts (ORS)', qty: 4, unitPrice: 120 }
-        ],
-        subTotal: 3180,
-        deliveryFee: 250,
-        totalBill: 3430,
-        orderStatus: 'Delivered',
-        paymentStatus: 'Paid (Cash)',
-        deliveredAt: '2026-11-05T19:00:00',
-        notes: 'Delivered on time. Collected LKR 3430.'
-      },
-      {
-        id: 'ORD-1006',
-        code: 'ORD-1006',
-        customerId: 'C-3',
-        customerName: 'Anoma Wickramasinghe',
-        customerPhone: '072-3334455',
-        customerAddress: '88 William Gopallawa Mawatha, Kandy',
-        riderId: null,
-        riderName: 'Unassigned',
-        orderDate: '2026-11-04T14:20:00',
-        items: [
-          { medicineId: 'MED-102', name: 'Cetirizine Hydrochloride 10mg', qty: 1, unitPrice: 180 }
-        ],
-        subTotal: 180,
-        deliveryFee: 250,
-        totalBill: 430,
-        orderStatus: 'Cancelled',
-        paymentStatus: 'Unpaid (COD)',
-        notes: 'Customer cancelled due to alternate purchase.'
-      }
-    ],
-
-    reviews: [
-      {
-        id: 'REV-201',
-        orderCode: 'ORD-1004',
-        customerName: 'Nimali Fernando',
-        riderName: 'Dinesh Bandara',
-        pharmacyRating: 5,
-        riderRating: 5,
-        comment: 'Super fast delivery in Kandy! Medicines were sealed, authentic and nicely packed with the computerized printed bill.',
-        date: '2026-11-05T21:25:00'
-      },
-      {
-        id: 'REV-202',
-        orderCode: 'ORD-1005',
-        customerName: 'Sunil Jayawardena',
-        riderName: 'Pradeep Kumara',
-        pharmacyRating: 5,
-        riderRating: 4,
-        comment: 'Very polite rider and smooth COD cash collection. Really glad we have this local pharmacy delivery service in Peradeniya.',
-        date: '2026-11-05T19:15:00'
-      },
-      {
-        id: 'REV-203',
-        orderCode: 'ORD-1000',
-        customerName: 'Malkanthi Silva',
-        riderName: 'Kamal Silva',
-        pharmacyRating: 5,
-        riderRating: 5,
-        comment: 'Prompt verification by Pharmacist. Received correct brand tablets within 35 minutes.',
-        date: '2026-11-04T17:40:00'
-      }
-    ]
+    riders: [],
+    medicines: [],
+    orders: [],
+    reviews: []
   };
 
   // Internal Helper Functions
@@ -437,12 +55,24 @@ const PharmaDB = (function () {
   function init() {
     localStorage.removeItem('pharmadrop_admins');
     localStorage.removeItem('pharmadrop_active_admin');
+    localStorage.removeItem('pharmadrop_initialized_v2');
     const isInitialized = localStorage.getItem(STORAGE_KEYS.INITIALIZED);
     if (!isInitialized) {
-      resetDatabase();
+      localStorage.setItem(STORAGE_KEYS.RIDERS, JSON.stringify([]));
+      localStorage.setItem(STORAGE_KEYS.MEDICINES, JSON.stringify([]));
+      localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify([]));
+      localStorage.setItem(STORAGE_KEYS.REVIEWS, JSON.stringify([]));
+      if (!localStorage.getItem(STORAGE_KEYS.PHARMACISTS)) {
+        localStorage.setItem(STORAGE_KEYS.PHARMACISTS, JSON.stringify([]));
+      }
+      localStorage.setItem(STORAGE_KEYS.INITIALIZED, 'true');
+      notify();
     } else if (!localStorage.getItem(STORAGE_KEYS.PHARMACISTS)) {
       localStorage.setItem(STORAGE_KEYS.PHARMACISTS, JSON.stringify(INITIAL_SEED.pharmacists));
     }
+
+    // Pull live tables from XAMPP MySQL (`pharmadrop_db`) on startup
+    syncFromMysqlAsync();
   }
 
   // Hard Reset function for demo testing
@@ -481,13 +111,18 @@ const PharmaDB = (function () {
       clearStoredSessions();
     }
     localStorage.setItem(STORAGE_KEYS.INITIALIZED, 'true');
+    enqueueDataApi('clear_all', { keepCurrentPharmacist });
     notify();
     return true;
   }
 
   // ==========================================
-  // --- PHARMACIST AUTH, RECOVERY & PHP BRIDGE ---
+  // --- LIVE SERVER <-> XAMPP APACHE + MYSQL BRIDGE ---
   // ==========================================
+  let cachedApiBase = null;
+  let syncQueue = Promise.resolve();
+  let pendingMutations = 0;
+
   function normalizeEmail(email) {
     return String(email || '').trim().toLowerCase();
   }
@@ -496,7 +131,12 @@ const PharmaDB = (function () {
     return String(answer || '').trim().toLowerCase();
   }
 
-  function getAuthApiUrl(action) {
+  function getCandidateApiBases() {
+    if (cachedApiBase) {
+      return [cachedApiBase];
+    }
+
+    const candidates = [];
     const port = window.location.port || '';
     const isStandardHttp =
       (window.location.protocol === 'http:' || window.location.protocol === 'https:') &&
@@ -504,47 +144,105 @@ const PharmaDB = (function () {
 
     if (isStandardHttp) {
       const path = window.location.pathname || '';
-      const base = path.includes('/pharmacist/') ? '../api/auth_api.php' : 'api/auth_api.php';
-      return `${base}?action=${encodeURIComponent(action)}`;
+      candidates.push(path.includes('/pharmacist/') ? '../api' : 'api');
     }
 
-    return `http://localhost/PharmaDrop/api/auth_api.php?action=${encodeURIComponent(action)}`;
+    candidates.push(
+      'http://localhost/phamadrop/api',
+      'http://127.0.0.1/phamadrop/api',
+      'http://localhost/PharmaDrop/api',
+      'http://127.0.0.1/PharmaDrop/api'
+    );
+
+    return Array.from(new Set(candidates));
   }
 
-  async function callAuthApi(action, payload = null, method = 'POST') {
+  async function callPhpApi(scriptFile, action, payload = null, method = 'POST') {
     if (typeof fetch !== 'function') {
       return { networkError: true };
     }
-    try {
-      let url = getAuthApiUrl(action);
-      const options = { method: method };
-      if (method === 'GET' && payload && typeof payload === 'object') {
-        const qs = new URLSearchParams(payload).toString();
-        if (qs) url += '&' + qs;
-      } else if (method !== 'GET') {
-        options.headers = { 'Content-Type': 'application/json' };
-        options.body = JSON.stringify(payload || {});
-      }
 
-      const res = await fetch(url, options);
-      const data = await res.json();
-      return { networkError: false, status: res.status, data };
-    } catch (err) {
-      return { networkError: true, error: err };
+    const bases = getCandidateApiBases();
+    let lastErr = null;
+
+    for (let i = 0; i < bases.length; i++) {
+      const base = bases[i];
+      try {
+        let url = `${base}/${scriptFile}?action=${encodeURIComponent(action)}`;
+        const options = { method: method };
+        if (method === 'GET' && payload && typeof payload === 'object') {
+          const qs = new URLSearchParams(payload).toString();
+          if (qs) url += '&' + qs;
+        } else if (method !== 'GET') {
+          options.headers = { 'Content-Type': 'application/json' };
+          options.body = JSON.stringify(payload || {});
+        }
+
+        const res = await fetch(url, options);
+        const text = await res.text();
+        const data = JSON.parse(text);
+        cachedApiBase = base;
+        return { networkError: false, status: res.status, data };
+      } catch (err) {
+        lastErr = err;
+      }
     }
+
+    return { networkError: true, error: lastErr };
+  }
+
+  async function callAuthApi(action, payload = null, method = 'POST') {
+    return callPhpApi('auth_api.php', action, payload, method);
   }
 
   function syncWithAuthApi(action, payload) {
-    if (typeof fetch !== 'function') {
-      return;
+    callAuthApi(action, payload, 'POST').catch(() => {});
+  }
+
+  function applyServerSnapshot(snapshot) {
+    if (!snapshot || typeof snapshot !== 'object') return;
+    if (Array.isArray(snapshot.medicines)) {
+      localStorage.setItem(STORAGE_KEYS.MEDICINES, JSON.stringify(snapshot.medicines));
     }
-    fetch(getAuthApiUrl(action), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload || {})
-    }).catch(() => {
-      // Offline fallback
-    });
+    if (Array.isArray(snapshot.riders)) {
+      localStorage.setItem(STORAGE_KEYS.RIDERS, JSON.stringify(snapshot.riders));
+    }
+    if (Array.isArray(snapshot.orders)) {
+      localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(snapshot.orders));
+    }
+    if (Array.isArray(snapshot.reviews)) {
+      localStorage.setItem(STORAGE_KEYS.REVIEWS, JSON.stringify(snapshot.reviews));
+    }
+    notify();
+  }
+
+  async function syncFromMysqlAsync() {
+    const res = await callPhpApi('data_api.php', 'bootstrap', null, 'GET');
+    if (!res.networkError && res.data && res.data.success && res.data.data) {
+      if (pendingMutations === 0) {
+        applyServerSnapshot(res.data.data);
+      }
+      return { success: true, data: res.data.data };
+    }
+    return { success: false, networkError: res.networkError };
+  }
+
+  function enqueueDataApi(action, payload) {
+    pendingMutations += 1;
+    syncQueue = syncQueue
+      .then(() => callPhpApi('data_api.php', action, payload, 'POST'))
+      .then((res) => {
+        pendingMutations = Math.max(0, pendingMutations - 1);
+        if (pendingMutations === 0 && !res.networkError && res.data && res.data.success && res.data.data) {
+          applyServerSnapshot(res.data.data);
+        }
+        return res;
+      })
+      .catch((err) => {
+        pendingMutations = Math.max(0, pendingMutations - 1);
+        console.warn('MySQL sync warning:', err);
+      });
+    return syncQueue;
   }
 
   function upsertLocalPharmacist(record) {
@@ -795,7 +493,11 @@ const PharmaDB = (function () {
     });
 
     if (apiRes.networkError) {
-      return registerPharmacist({ email, password, q1, a1, q2, a2, autoSession });
+      return {
+        success: false,
+        code: 'DB_OFFLINE',
+        message: 'Cannot reach XAMPP Apache/MySQL. Start Apache and MySQL in XAMPP Control Panel so your admin account is saved in pharmadrop_db.'
+      };
     }
 
     const payload = apiRes.data || {};
@@ -1036,12 +738,14 @@ const PharmaDB = (function () {
       }
     }
     saveTable(STORAGE_KEYS.MEDICINES, meds);
+    enqueueDataApi('save_medicine', med);
     return med;
   }
 
   function deleteMedicine(id) {
     const meds = getMedicines().filter((m) => m.id !== id && m.code !== id);
     saveTable(STORAGE_KEYS.MEDICINES, meds);
+    enqueueDataApi('delete_medicine', { id });
     return true;
   }
 
@@ -1051,6 +755,7 @@ const PharmaDB = (function () {
     if (item) {
       item.stockQuantity = Math.max(0, item.stockQuantity + change);
       saveTable(STORAGE_KEYS.MEDICINES, meds);
+      enqueueDataApi('update_medicine_stock', { id: item.code || item.id, change });
       return item;
     }
     return null;
@@ -1061,7 +766,8 @@ const PharmaDB = (function () {
   }
 
   function getExpiringMedicines(daysWindow = 30) {
-    const today = new Date('2026-11-06T00:00:00');
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
     const targetDate = new Date(today);
     targetDate.setDate(targetDate.getDate() + daysWindow);
 
@@ -1083,7 +789,7 @@ const PharmaDB = (function () {
     return getRiders().find((r) => r.id === id || r.code === id) || null;
   }
 
-  function saveRider(rider) {
+  function saveRider(rider, skipRemote = false) {
     const riders = getRiders();
     if (!rider.code && !rider.id) {
       const nextNum = 100 + riders.length + 1;
@@ -1105,16 +811,20 @@ const PharmaDB = (function () {
       }
     }
     saveTable(STORAGE_KEYS.RIDERS, riders);
+    if (!skipRemote) {
+      enqueueDataApi('save_rider', rider);
+    }
     return rider;
   }
 
   function deleteRider(id) {
     const riders = getRiders().filter((r) => r.id !== id && r.code !== id);
     saveTable(STORAGE_KEYS.RIDERS, riders);
+    enqueueDataApi('delete_rider', { id });
     return true;
   }
 
-  function updateRiderStatus(riderId, status, activeOrdersChange = 0) {
+  function updateRiderStatus(riderId, status, activeOrdersChange = 0, skipRemote = false) {
     const riders = getRiders();
     const rider = riders.find((r) => r.id === riderId || r.code === riderId);
     if (rider) {
@@ -1123,6 +833,13 @@ const PharmaDB = (function () {
         rider.activeOrders = Math.max(0, (rider.activeOrders || 0) + activeOrdersChange);
       }
       saveTable(STORAGE_KEYS.RIDERS, riders);
+      if (!skipRemote) {
+        enqueueDataApi('update_rider_status', {
+          riderId: rider.code || rider.id,
+          status,
+          activeOrdersChange
+        });
+      }
       return rider;
     }
     return null;
@@ -1157,6 +874,7 @@ const PharmaDB = (function () {
       }
     }
     saveTable(STORAGE_KEYS.ORDERS, orders);
+    enqueueDataApi('save_order', order);
     return order;
   }
 
@@ -1178,13 +896,13 @@ const PharmaDB = (function () {
       if (rider) {
         order.riderId = rider.id;
         order.riderName = rider.name;
-        updateRiderStatus(rider.id, 'Busy', 1);
+        updateRiderStatus(rider.id, 'Busy', 1, true);
       }
     }
 
     // Free up rider if delivered or cancelled
     if ((newStatus === 'Delivered' || newStatus === 'Cancelled') && (previousStatus === 'Out for Delivery') && previousRiderId) {
-      updateRiderStatus(previousRiderId, 'Available', -1);
+      updateRiderStatus(previousRiderId, 'Available', -1, true);
       if (newStatus === 'Delivered') {
         order.paymentStatus = 'Paid (Cash)';
         order.deliveredAt = new Date().toISOString();
@@ -1192,12 +910,18 @@ const PharmaDB = (function () {
         const rider = getRider(previousRiderId);
         if (rider) {
           rider.totalDelivered = (rider.totalDelivered || 0) + 1;
-          saveRider(rider);
+          saveRider(rider, true);
         }
       }
     }
 
     saveTable(STORAGE_KEYS.ORDERS, orders);
+    enqueueDataApi('update_order_status', {
+      orderId: order.code || order.id,
+      newStatus,
+      riderId,
+      paymentStatus: order.paymentStatus
+    });
     return order;
   }
 
@@ -1214,6 +938,7 @@ const PharmaDB = (function () {
     rev.date = new Date().toISOString();
     reviews.unshift(rev);
     saveTable(STORAGE_KEYS.REVIEWS, reviews);
+    enqueueDataApi('add_review', rev);
     return rev;
   }
 
@@ -1545,6 +1270,7 @@ CREATE TABLE \`reviews\` (
     init,
     resetDatabase,
     clearAllData,
+    syncFromMysqlAsync,
     // Pharmacist Auth, Recovery & Sessions
     checkPharmacistStatusAsync,
     getPharmacists,
@@ -1560,6 +1286,7 @@ CREATE TABLE \`reviews\` (
     resetPharmacistPassword,
     resetPharmacistPasswordAsync,
     getSession,
+    checkSession: getSession,
     requireAuth,
     logoutPharmacist,
     // Medicines
