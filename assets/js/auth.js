@@ -635,6 +635,11 @@
     const params = new URLSearchParams(window.location.search);
     if (params.get('registered') === '1') {
       showAuthToast('Account created');
+    } else if (params.get('reason') === 'session_expired') {
+      showAuthToast('Session ended — please sign in again');
+      if (window.history && window.history.replaceState) {
+        window.history.replaceState(null, '', window.location.pathname + (window.location.hash || '#login'));
+      }
     }
 
     const rawHash = (window.location.hash || '').replace('#', '').trim().toLowerCase();

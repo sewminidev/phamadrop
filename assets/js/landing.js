@@ -185,14 +185,18 @@
       return null;
     }
 
-    function syncPharmacistLinks() {
-      const session = getActivePharmacistSession();
-      const targetHref = session ? 'pharmacist/dashboard.html' : 'pharmacist/auth.html';
+    async function syncPharmacistLinks() {
+      let isValid = false;
+      if (window.PharmaDB && typeof window.PharmaDB.verifySessionAsync === 'function') {
+        const res = await window.PharmaDB.verifySessionAsync();
+        isValid = Boolean(res && res.valid);
+      }
+      const targetHref = isValid ? 'pharmacist/dashboard.html' : 'pharmacist/auth.html';
       const authLinks = document.querySelectorAll('[data-pharmacist-auth-link]');
 
       authLinks.forEach(function (link) {
         link.setAttribute('href', targetHref);
-        if (session) {
+        if (isValid) {
           link.setAttribute('title', 'Active Pharmacist Session — Open Command Center');
         } else {
           link.setAttribute('title', 'Sign in to Pharmacist Command Center');
@@ -201,10 +205,14 @@
     }
 
     document.querySelectorAll('[data-pharmacist-auth-link]').forEach(function (link) {
-      link.addEventListener('click', function (e) {
+      link.addEventListener('click', async function (e) {
         e.preventDefault();
-        const session = getActivePharmacistSession();
-        window.location.href = session ? 'pharmacist/dashboard.html' : 'pharmacist/auth.html';
+        if (window.PharmaDB && typeof window.PharmaDB.verifySessionAsync === 'function') {
+          const check = await window.PharmaDB.verifySessionAsync();
+          window.location.href = (check && check.valid) ? 'pharmacist/dashboard.html' : 'pharmacist/auth.html';
+        } else {
+          window.location.href = 'pharmacist/auth.html';
+        }
       });
     });
 

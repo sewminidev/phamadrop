@@ -281,10 +281,12 @@
               <span class="field-error" role="alert"></span>
             </div>
 
-            <label class="checkbox-row">
-              <input type="checkbox" id="login-remember" checked>
-              <span>Keep me signed in on this device</span>
-            </label>
+            <div class="checkbox-row" style="cursor: default; opacity: 0.85;">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+              </svg>
+              <span>Protected session &bull; Re-login required after server restart</span>
+            </div>
 
             <button type="submit" id="btn-login-submit" class="primary-btn">Sign in</button>
           </form>

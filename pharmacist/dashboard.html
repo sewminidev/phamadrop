@@ -46,15 +46,26 @@
   <!-- Custom CSS -->
   <link rel="stylesheet" href="../assets/css/custom.css">
 
-  <!-- Immediate Session Guard (Pre-render) -->
+  <!-- Immediate Session Guard (Pre-render, strict sessionStorage only) -->
   <script>
     (function () {
       try {
+        localStorage.removeItem('pharma_active_session');
+        localStorage.removeItem('pharma_session');
+        localStorage.removeItem('pharmadrop_active_admin');
+
+        if (localStorage.getItem('pharmadrop_auth_reset_v4') !== 'done') {
+          localStorage.removeItem('pharmadrop_pharmacists');
+          sessionStorage.removeItem('pharma_active_session');
+          sessionStorage.removeItem('pharma_session');
+          localStorage.setItem('pharmadrop_auth_reset_v4', 'done');
+          window.location.replace('auth.html');
+          return;
+        }
+
         var raw =
           sessionStorage.getItem('pharma_active_session') ||
-          localStorage.getItem('pharma_active_session') ||
-          sessionStorage.getItem('pharma_session') ||
-          localStorage.getItem('pharma_session');
+          sessionStorage.getItem('pharma_session');
         if (!raw) {
           window.location.replace('auth.html');
           return;
@@ -62,10 +73,8 @@
         var parsed = JSON.parse(raw);
         if (!parsed || !parsed.email || !parsed.token || (parsed.expiresAt && new Date(parsed.expiresAt).getTime() <= Date.now())) {
           sessionStorage.removeItem('pharma_active_session');
-          localStorage.removeItem('pharma_active_session');
           sessionStorage.removeItem('pharma_session');
-          localStorage.removeItem('pharma_session');
-          window.location.replace('auth.html');
+          window.location.replace('auth.html?reason=session_expired');
         }
       } catch (e) {
         window.location.replace('auth.html');

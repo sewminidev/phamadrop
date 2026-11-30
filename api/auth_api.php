@@ -1,7 +1,9 @@
 <?php
 /**
- * PharmaDrop Pro - XAMPP PHP Authentication & Recovery API
+ * PharmaDrop Pro - XAMPP PHP Authentication, Recovery & Session Management API
  * Connects directly to XAMPP MySQL (`pharmadrop_db.pharmacists`).
+ * Enforces server-bound sessions that automatically invalidate whenever
+ * Apache restarts, MySQL restarts, idle timeout (30 min) elapses, or logout occurs.
  */
 
 header('Content-Type: application/json; charset=UTF-8');
@@ -19,6 +21,8 @@ if (session_status() === PHP_SESSION_NONE) {
 }
 
 require_once __DIR__ . '/db_connect.php';
+
+const SESSION_IDLE_TTL_SECONDS = 1800; // 30 minutes idle timeout
 
 function respond(array $payload, int $statusCode = 200): void
 {
@@ -53,12 +57,110 @@ function verifySecret(string $plainInput, string $storedHash, bool $normalizeInp
     return false;
 }
 
+/**
+ * Returns a deterministic boot identifier for the currently running Apache instance.
+ * Changes immediately whenever XAMPP Apache is stopped and started.
+ */
+function getApacheBootId(): string
+{
+    $candidates = [
+        'C:/xampp/apache/logs/httpd.pid',
+        dirname($_SERVER['DOCUMENT_ROOT'] ?? '') . '/apache/logs/httpd.pid',
+    ];
+
+    foreach ($candidates as $pidFile) {
+        if ($pidFile && @is_file($pidFile)) {
+            $pid = trim((string) @file_get_contents($pidFile));
+            $mtime = (int) @filemtime($pidFile);
+            if ($pid !== '') {
+                return 'apache_' . $pid . '_' . $mtime;
+            }
+        }
+    }
+
+    return 'php_sapi_' . PHP_SAPI;
+}
+
+/**
+ * Returns MySQL server uptime in seconds. If current uptime < session's last recorded
+ * uptime, MySQL was restarted since the session was issued/verified.
+ */
+function getMysqlUptime(PDO $pdo): int
+{
+    try {
+        $stmt = $pdo->query("SHOW GLOBAL STATUS LIKE 'Uptime'");
+        $row = $stmt ? $stmt->fetch() : null;
+        return isset($row['Value']) ? (int) $row['Value'] : 0;
+    } catch (Throwable $e) {
+        return 0;
+    }
+}
+
+function getSessionStorePath(): string
+{
+    return rtrim(sys_get_temp_dir(), '/\\') . DIRECTORY_SEPARATOR . 'pharmadrop_admin_sessions_v1.json';
+}
+
+function loadServerSessions(): array
+{
+    $path = getSessionStorePath();
+    if (!@is_file($path)) {
+        return [];
+    }
+    $fp = @fopen($path, 'rb');
+    if (!$fp) {
+        return [];
+    }
+    @flock($fp, LOCK_SH);
+    $raw = stream_get_contents($fp);
+    @flock($fp, LOCK_UN);
+    @fclose($fp);
+
+    $decoded = json_decode((string) $raw, true);
+    return is_array($decoded) ? $decoded : [];
+}
+
+function saveServerSessions(array $sessions): void
+{
+    $path = getSessionStorePath();
+    $fp = @fopen($path, 'cb');
+    if (!$fp) {
+        return;
+    }
+    if (@flock($fp, LOCK_EX)) {
+        ftruncate($fp, 0);
+        rewind($fp);
+        fwrite($fp, json_encode($sessions, JSON_UNESCAPED_UNICODE));
+        fflush($fp);
+        @flock($fp, LOCK_UN);
+    }
+    @fclose($fp);
+}
+
+function extractBearerToken(array $input): string
+{
+    $headers = function_exists('getallheaders') ? getallheaders() : [];
+    $authHeader = $headers['Authorization'] ?? ($headers['authorization'] ?? ($_SERVER['HTTP_AUTHORIZATION'] ?? ''));
+    if (is_string($authHeader) && preg_match('/^Bearer\s+(.+)$/i', trim($authHeader), $m)) {
+        return trim($m[1]);
+    }
+    return trim((string) ($_GET['token'] ?? ($input['token'] ?? '')));
+}
+
 $rawBody = file_get_contents('php://input');
 $jsonInput = json_decode($rawBody, true);
 $input = is_array($jsonInput) ? $jsonInput : $_POST;
 $action = $_GET['action'] ?? ($input['action'] ?? '');
 
 if ($action === 'logout') {
+    $token = extractBearerToken($input);
+    if ($token !== '') {
+        $sessions = loadServerSessions();
+        if (isset($sessions[$token])) {
+            unset($sessions[$token]);
+            saveServerSessions($sessions);
+        }
+    }
     $_SESSION = [];
     if (session_status() === PHP_SESSION_ACTIVE) {
         session_destroy();
@@ -89,6 +191,122 @@ switch ($action) {
             'success' => true,
             'hasPharmacist' => (bool) $row,
             'pharmacist' => $row ?: null,
+            'serverBootId' => getApacheBootId(),
+        ]);
+        break;
+
+    case 'verify_session':
+        $token = extractBearerToken($input);
+        if ($token === '') {
+            respond([
+                'success' => false,
+                'valid' => false,
+                'code' => 'NO_TOKEN',
+                'message' => 'Authentication required. Please sign in.',
+            ], 401);
+        }
+
+        $sessions = loadServerSessions();
+        if (!isset($sessions[$token]) || !is_array($sessions[$token])) {
+            respond([
+                'success' => false,
+                'valid' => false,
+                'code' => 'INVALID_SESSION',
+                'message' => 'Session expired or not found. Please sign in again.',
+            ], 401);
+        }
+
+        $entry = $sessions[$token];
+        $now = time();
+        $currentApacheBoot = getApacheBootId();
+        $currentMysqlUptime = getMysqlUptime($pdo);
+
+        // 1. Invalidate if XAMPP Apache restarted
+        if (($entry['apache_boot_id'] ?? '') !== $currentApacheBoot) {
+            unset($sessions[$token]);
+            saveServerSessions($sessions);
+            respond([
+                'success' => false,
+                'valid' => false,
+                'code' => 'SERVER_RESTARTED',
+                'message' => 'Server was restarted. Please sign in again.',
+            ], 401);
+        }
+
+        // 2. Invalidate if XAMPP MySQL restarted (uptime reset)
+        $lastUptime = (int) ($entry['last_mysql_uptime'] ?? 0);
+        if ($currentMysqlUptime > 0 && $lastUptime > 0 && $currentMysqlUptime < $lastUptime) {
+            unset($sessions[$token]);
+            saveServerSessions($sessions);
+            respond([
+                'success' => false,
+                'valid' => false,
+                'code' => 'MYSQL_RESTARTED',
+                'message' => 'Database server restarted. Please sign in again.',
+            ], 401);
+        }
+
+        // 3. Invalidate if idle timeout elapsed
+        $lastActivity = (int) ($entry['last_activity'] ?? 0);
+        $idleTtl = (int) ($entry['idle_ttl'] ?? SESSION_IDLE_TTL_SECONDS);
+        if (($now - $lastActivity) > $idleTtl) {
+            unset($sessions[$token]);
+            saveServerSessions($sessions);
+            respond([
+                'success' => false,
+                'valid' => false,
+                'code' => 'SESSION_EXPIRED',
+                'message' => 'Session timed out due to inactivity. Please sign in again.',
+            ], 401);
+        }
+
+        // 4. Verify pharmacist still exists in pharmadrop_db.pharmacists
+        $pStmt = $pdo->prepare('SELECT `pharmacist_id`, `email`, `role` FROM `pharmacists` WHERE `pharmacist_id` = :id LIMIT 1');
+        $pStmt->execute([':id' => (int) ($entry['pharmacist_id'] ?? 0)]);
+        $pharmacistRow = $pStmt->fetch();
+
+        if (!$pharmacistRow) {
+            unset($sessions[$token]);
+            saveServerSessions($sessions);
+            respond([
+                'success' => false,
+                'valid' => false,
+                'code' => 'ACCOUNT_NOT_FOUND',
+                'message' => 'Pharmacist account was reset. Please register or sign in.',
+            ], 401);
+        }
+
+        // Refresh sliding activity window & latest MySQL uptime
+        $entry['last_activity'] = $now;
+        if ($currentMysqlUptime > 0) {
+            $entry['last_mysql_uptime'] = $currentMysqlUptime;
+        }
+        $sessions[$token] = $entry;
+        saveServerSessions($sessions);
+
+        respond([
+            'success' => true,
+            'valid' => true,
+            'session' => [
+                'pharmacist_id' => (int) $pharmacistRow['pharmacist_id'],
+                'email' => $pharmacistRow['email'],
+                'role' => 'Pharmacist',
+                'expiresInSeconds' => $idleTtl,
+                'serverBootId' => $currentApacheBoot,
+            ],
+        ]);
+        break;
+
+    case 'clear_login_data':
+        $pdo->exec('TRUNCATE TABLE `pharmacists`');
+        saveServerSessions([]);
+        $_SESSION = [];
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_destroy();
+        }
+        respond([
+            'success' => true,
+            'message' => 'All pharmacist login credentials and active sessions have been cleared.',
         ]);
         break;
 
@@ -137,12 +355,6 @@ switch ($action) {
             respond(['success' => false, 'code' => 'MISSING_RECOVERY', 'message' => 'Both security questions and answers are required.'], 400);
         }
 
-        $checkStmt = $pdo->prepare('SELECT `pharmacist_id` FROM `pharmacists` WHERE `email` = :email LIMIT 1');
-        $checkStmt->execute([':email' => $email]);
-        if ($checkStmt->fetch()) {
-            respond(['success' => false, 'code' => 'EMAIL_EXISTS', 'message' => 'This email is already registered. Sign in instead.'], 409);
-        }
-
         $passwordHash = password_hash($password, PASSWORD_DEFAULT);
         $a1Hash = password_hash($a1, PASSWORD_DEFAULT);
         $a2Hash = password_hash($a2, PASSWORD_DEFAULT);
@@ -165,14 +377,9 @@ switch ($action) {
         ]);
 
         $pharmacistId = (int) $pdo->lastInsertId();
-        $token = bin2hex(random_bytes(16));
-        $sessionData = [
-            'pharmacist_id' => $pharmacistId,
-            'email' => $email,
-            'role' => substr($role, 0, 30),
-            'loginTime' => gmdate('c'),
-            'token' => $token,
-        ];
+
+        // Clear any stale sessions upon fresh registration; require explicit login
+        saveServerSessions([]);
 
         respond([
             'success' => true,
@@ -181,9 +388,8 @@ switch ($action) {
                 'email' => $email,
                 'security_q1' => $q1,
                 'security_q2' => $q2,
-                'role' => substr($role, 0, 30),
+                'role' => 'Pharmacist',
             ],
-            'session' => $sessionData,
         ], 201);
         break;
 
@@ -218,12 +424,38 @@ switch ($action) {
         $updStmt = $pdo->prepare('UPDATE `pharmacists` SET `last_login` = CURRENT_TIMESTAMP WHERE `pharmacist_id` = :id');
         $updStmt->execute([':id' => $pharmacist['pharmacist_id']]);
 
-        $token = bin2hex(random_bytes(16));
+        $token = bin2hex(random_bytes(24));
+        $now = time();
+        $apacheBootId = getApacheBootId();
+        $mysqlUptime = getMysqlUptime($pdo);
+
+        // Prune expired sessions and register new server-bound session token
+        $sessions = loadServerSessions();
+        foreach ($sessions as $tk => $sv) {
+            if (($sv['apache_boot_id'] ?? '') !== $apacheBootId || ($now - (int) ($sv['last_activity'] ?? 0)) > SESSION_IDLE_TTL_SECONDS) {
+                unset($sessions[$tk]);
+            }
+        }
+
+        $sessions[$token] = [
+            'token' => $token,
+            'pharmacist_id' => (int) $pharmacist['pharmacist_id'],
+            'email' => $pharmacist['email'],
+            'apache_boot_id' => $apacheBootId,
+            'last_mysql_uptime' => $mysqlUptime,
+            'created_at' => $now,
+            'last_activity' => $now,
+            'idle_ttl' => SESSION_IDLE_TTL_SECONDS,
+        ];
+        saveServerSessions($sessions);
+
         $sessionData = [
             'pharmacist_id' => (int) $pharmacist['pharmacist_id'],
             'email' => $pharmacist['email'],
             'role' => 'Pharmacist',
-            'loginTime' => gmdate('c'),
+            'loginTime' => gmdate('c', $now),
+            'expiresAt' => gmdate('c', $now + SESSION_IDLE_TTL_SECONDS),
+            'serverBootId' => $apacheBootId,
             'token' => $token,
         ];
         $_SESSION['pharma_session'] = $sessionData;
@@ -322,6 +554,9 @@ switch ($action) {
             ':pw' => $newHash,
             ':email' => $email,
         ]);
+
+        // Invalidate all existing sessions on password change
+        saveServerSessions([]);
 
         respond(['success' => true, 'message' => 'Password reset successfully.']);
         break;

@@ -13,7 +13,8 @@ const PharmaDB = (function () {
     MEDICINES: 'pharmadrop_medicines',
     ORDERS: 'pharmadrop_orders',
     REVIEWS: 'pharmadrop_reviews',
-    INITIALIZED: 'pharmadrop_initialized_v3'
+    INITIALIZED: 'pharmadrop_initialized_v3',
+    AUTH_RESET_VERSION: 'pharmadrop_auth_reset_v4'
   };
 
   // Empty initial tables (no hardcoded seed data)
@@ -56,6 +57,19 @@ const PharmaDB = (function () {
     localStorage.removeItem('pharmadrop_admins');
     localStorage.removeItem('pharmadrop_active_admin');
     localStorage.removeItem('pharmadrop_initialized_v2');
+
+    // Never persist active sessions in localStorage (require login per browser/server session)
+    localStorage.removeItem(STORAGE_KEYS.ACTIVE_SESSION);
+    localStorage.removeItem(STORAGE_KEYS.PHARMA_SESSION);
+
+    // One-time clean wipe of legacy cached login/account records so user can create a fresh account
+    if (localStorage.getItem(STORAGE_KEYS.AUTH_RESET_VERSION) !== 'done') {
+      localStorage.removeItem(STORAGE_KEYS.PHARMACISTS);
+      sessionStorage.removeItem(STORAGE_KEYS.ACTIVE_SESSION);
+      sessionStorage.removeItem(STORAGE_KEYS.PHARMA_SESSION);
+      localStorage.setItem(STORAGE_KEYS.AUTH_RESET_VERSION, 'done');
+    }
+
     const isInitialized = localStorage.getItem(STORAGE_KEYS.INITIALIZED);
     if (!isInitialized) {
       localStorage.setItem(STORAGE_KEYS.RIDERS, JSON.stringify([]));
@@ -268,8 +282,8 @@ const PharmaDB = (function () {
     return getPharmacists().find((p) => normalizeEmail(p.email) === cleanEmail) || null;
   }
 
-  function createPharmacistSession(pharmacist, rememberMe = true, serverToken = null) {
-    const ttlMs = rememberMe ? 7 * 24 * 3600 * 1000 : 8 * 3600 * 1000;
+  function createPharmacistSession(pharmacist, rememberMe = false, serverToken = null, serverBootId = null) {
+    const ttlMs = 30 * 60 * 1000; // 30-minute sliding idle timeout
     const session = {
       pharmacist_id: pharmacist.pharmacist_id,
       email: pharmacist.email,
@@ -278,20 +292,16 @@ const PharmaDB = (function () {
       role: 'Pharmacist',
       loginTime: new Date().toISOString(),
       expiresAt: new Date(Date.now() + ttlMs).toISOString(),
+      serverBootId: serverBootId || null,
       token: serverToken || ('pharma_' + Math.random().toString(36).slice(2) + '_' + Date.now().toString(36)),
-      rememberMe: Boolean(rememberMe)
+      rememberMe: false
     };
 
     const serialized = JSON.stringify(session);
     sessionStorage.setItem(STORAGE_KEYS.ACTIVE_SESSION, serialized);
     sessionStorage.setItem(STORAGE_KEYS.PHARMA_SESSION, serialized);
-    if (rememberMe) {
-      localStorage.setItem(STORAGE_KEYS.ACTIVE_SESSION, serialized);
-      localStorage.setItem(STORAGE_KEYS.PHARMA_SESSION, serialized);
-    } else {
-      localStorage.removeItem(STORAGE_KEYS.ACTIVE_SESSION);
-      localStorage.removeItem(STORAGE_KEYS.PHARMA_SESSION);
-    }
+    localStorage.removeItem(STORAGE_KEYS.ACTIVE_SESSION);
+    localStorage.removeItem(STORAGE_KEYS.PHARMA_SESSION);
     notify();
     return session;
   }
@@ -450,6 +460,7 @@ const PharmaDB = (function () {
       const serverPharmacist = apiRes.data.pharmacist || null;
       if (!hasPharmacist) {
         localStorage.setItem(STORAGE_KEYS.PHARMACISTS, JSON.stringify([]));
+        clearStoredSessions();
       } else if (serverPharmacist && serverPharmacist.email) {
         const localUpdate = {
           pharmacist_id: serverPharmacist.pharmacist_id,
@@ -533,12 +544,16 @@ const PharmaDB = (function () {
     return { success: true, pharmacist: p, session };
   }
 
-  async function loginPharmacistAsync(email, password, rememberMe = true) {
+  async function loginPharmacistAsync(email, password, rememberMe = false) {
     const cleanEmail = normalizeEmail(email);
     const apiRes = await callAuthApi('login', { email: cleanEmail, password });
 
     if (apiRes.networkError) {
-      return loginPharmacist(email, password, rememberMe);
+      return {
+        success: false,
+        code: 'DB_OFFLINE',
+        message: 'Cannot reach XAMPP Apache/MySQL. Start Apache and MySQL in XAMPP Control Panel to sign in.'
+      };
     }
 
     const payload = apiRes.data || {};
@@ -558,14 +573,14 @@ const PharmaDB = (function () {
 
     upsertLocalPharmacist({
       ...p,
-      password_hash: password,
       last_login: new Date().toISOString()
     });
 
     const session = createPharmacistSession(
       p,
-      rememberMe,
-      payload.session ? payload.session.token : null
+      false,
+      payload.session ? payload.session.token : null,
+      payload.session ? payload.session.serverBootId : null
     );
 
     return { success: true, pharmacist: p, session };
@@ -658,11 +673,12 @@ const PharmaDB = (function () {
 
   function getSession() {
     try {
+      localStorage.removeItem(STORAGE_KEYS.ACTIVE_SESSION);
+      localStorage.removeItem(STORAGE_KEYS.PHARMA_SESSION);
+
       const raw =
         sessionStorage.getItem(STORAGE_KEYS.ACTIVE_SESSION) ||
-        localStorage.getItem(STORAGE_KEYS.ACTIVE_SESSION) ||
-        sessionStorage.getItem(STORAGE_KEYS.PHARMA_SESSION) ||
-        localStorage.getItem(STORAGE_KEYS.PHARMA_SESSION);
+        sessionStorage.getItem(STORAGE_KEYS.PHARMA_SESSION);
 
       if (!raw) return null;
 
@@ -677,8 +693,6 @@ const PharmaDB = (function () {
         return null;
       }
 
-      sessionStorage.setItem(STORAGE_KEYS.ACTIVE_SESSION, JSON.stringify(session));
-      sessionStorage.setItem(STORAGE_KEYS.PHARMA_SESSION, JSON.stringify(session));
       return session;
     } catch (e) {
       console.error('Error reading pharma_active_session:', e);
@@ -687,23 +701,75 @@ const PharmaDB = (function () {
     return null;
   }
 
-  function requireAuth(redirectUrl = '../login.html') {
+  async function verifySessionAsync() {
+    const localSession = getSession();
+    if (!localSession || !localSession.token) {
+      clearStoredSessions();
+      return { valid: false, code: 'NO_SESSION', message: 'Please sign in to continue.' };
+    }
+
+    const apiRes = await callAuthApi('verify_session', { token: localSession.token }, 'POST');
+    if (apiRes.networkError) {
+      clearStoredSessions();
+      return {
+        valid: false,
+        code: 'SERVER_UNREACHABLE',
+        message: 'Server restarted or offline. Please sign in again.'
+      };
+    }
+
+    const payload = apiRes.data || {};
+    if (!payload.success || !payload.valid) {
+      clearStoredSessions();
+      return {
+        valid: false,
+        code: payload.code || 'INVALID_SESSION',
+        message: payload.message || 'Session expired. Please sign in again.'
+      };
+    }
+
+    // Slide client expiry forward by 30 minutes on active heartbeat
+    localSession.expiresAt = new Date(Date.now() + 30 * 60 * 1000).toISOString();
+    if (payload.session && payload.session.serverBootId) {
+      localSession.serverBootId = payload.session.serverBootId;
+    }
+    const serialized = JSON.stringify(localSession);
+    sessionStorage.setItem(STORAGE_KEYS.ACTIVE_SESSION, serialized);
+    sessionStorage.setItem(STORAGE_KEYS.PHARMA_SESSION, serialized);
+
+    return { valid: true, session: localSession };
+  }
+
+  async function clearLoginDataAsync() {
+    clearStoredSessions();
+    localStorage.setItem(STORAGE_KEYS.PHARMACISTS, JSON.stringify([]));
+    const apiRes = await callAuthApi('clear_login_data', {}, 'POST');
+    notify();
+    return {
+      success: !apiRes.networkError && Boolean(apiRes.data && apiRes.data.success),
+      message: (apiRes.data && apiRes.data.message) || 'Login data cleared.'
+    };
+  }
+
+  function requireAuth(redirectUrl = 'auth.html') {
     const session = getSession();
     if (session && session.token) {
       return session;
     }
     if (redirectUrl) {
-      window.location.href = redirectUrl;
+      window.location.replace(redirectUrl);
     }
     return null;
   }
 
-  function logoutPharmacist(redirectUrl = '../login.html') {
+  function logoutPharmacist(redirectUrl = 'auth.html') {
+    const current = getSession();
+    const token = current && current.token ? current.token : '';
     clearStoredSessions();
-    syncWithAuthApi('logout', {});
+    syncWithAuthApi('logout', { token });
     notify();
     if (redirectUrl) {
-      window.location.href = redirectUrl;
+      window.location.replace(redirectUrl);
     }
     return true;
   }
@@ -1287,6 +1353,8 @@ CREATE TABLE \`reviews\` (
     resetPharmacistPasswordAsync,
     getSession,
     checkSession: getSession,
+    verifySessionAsync,
+    clearLoginDataAsync,
     requireAuth,
     logoutPharmacist,
     // Medicines

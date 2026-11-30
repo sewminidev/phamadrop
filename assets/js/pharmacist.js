@@ -41,6 +41,56 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   }
 
+  // Live Server & XAMPP Apache/MySQL Session Guard (forces re-login on server restart or timeout)
+  let sessionCheckInFlight = false;
+  async function verifyLivePortalSession() {
+    if (sessionCheckInFlight) return;
+    sessionCheckInFlight = true;
+    try {
+      // 1. Check if frontend web server (e.g. VS Code Live Server) stopped/disconnected
+      if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
+        try {
+          const originPing = await fetch(window.location.pathname + '?_ping=' + Date.now(), {
+            method: 'HEAD',
+            cache: 'no-store'
+          });
+          if (!originPing.ok && originPing.status !== 405) {
+            PharmaDB.logoutPharmacist(null);
+            return;
+          }
+        } catch (pingErr) {
+          // Live Server stopped -> wipe session immediately so restarting server requires fresh login
+          PharmaDB.logoutPharmacist(null);
+          return;
+        }
+      }
+
+      // 2. Verify active session token against XAMPP PHP + MySQL boot state
+      const check = await PharmaDB.verifySessionAsync();
+      if (!check || !check.valid) {
+        window.location.replace('auth.html?reason=session_expired');
+        return;
+      }
+
+      if (elAdminUsername && check.session && check.session.email) {
+        elAdminUsername.textContent = check.session.email;
+      }
+      if (elSessionBadge) {
+        elSessionBadge.textContent = 'Session Verified';
+      }
+    } finally {
+      sessionCheckInFlight = false;
+    }
+  }
+
+  verifyLivePortalSession();
+  setInterval(verifyLivePortalSession, 8000);
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible') {
+      verifyLivePortalSession();
+    }
+  });
+
   // ==========================================
   // 2. STATE MANAGEMENT
   // ==========================================
